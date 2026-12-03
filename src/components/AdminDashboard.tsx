@@ -1,5 +1,6 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PreparedPackage, CustomBoxOption, GiftCategory, GiftBoxStyle, DEFAULT_CATEGORIES, DEFAULT_GIFT_BOXES, PackageItemDetail, getStoredCategories, saveStoredCategories, deleteStoredCategory, getStoredGiftBoxes, saveStoredGiftBoxes, deleteStoredGiftBox, deleteStoredPackage, deleteStoredCustomItem, updatePaymentVerificationInDb } from '../data/giftsData';
+import { createSlug, SITE_URL } from '../utils/seoData';
 import { Order, OrderStatus, PaymentStatus } from '../types/cart';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import { formatPrice } from '../utils/currency';
@@ -43,6 +44,7 @@ import {
   FileText,
   ShieldCheck,
   ShieldAlert,
+  Globe,
   ThumbsUp,
   ThumbsDown,
   ExternalLink,
@@ -313,6 +315,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     customUnitPricePerUnitUsd: '',
     hasSizeOptions: false,
     sizeOptionsInput: '',  // comma-separated input: 'S, M, L, XL'
+    // SEO Fields
+    slug: '',
+    seoTitle: '',
+    metaDescription: '',
+    h1Heading: '',
+    primaryKeyword: '',
+    relatedKeywords: '',
+    imageAlt: '',
+    isIndexed: true,
   });
   // Sub-items inside the package detailed form
   const [pkgSubItems, setPkgSubItems] = useState<PackageItemDetail[]>([]);
@@ -366,12 +377,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     description: string;
     type: 'package' | 'custom_item' | 'both';
     subcategories: string[];
+    // SEO Architecture Fields
+    seoTitle: string;
+    metaDescription: string;
+    primaryKeyword: string;
+    relatedKeywords: string;
+    h1Heading: string;
+    seoDescription: string;
+    bannerImage: string;
+    imageAlt: string;
+    faqs: Array<{ question: string; answer: string }>;
+    isIndexed: boolean;
   }>({
     name: '',
     slug: '',
     description: '',
     type: 'package',
     subcategories: [],
+    seoTitle: '',
+    metaDescription: '',
+    primaryKeyword: '',
+    relatedKeywords: '',
+    h1Heading: '',
+    seoDescription: '',
+    bannerImage: '',
+    imageAlt: '',
+    faqs: [],
+    isIndexed: true,
   });
   const [subcategoryInput, setSubcategoryInput] = useState('');
   // Track expanded parent categories in sidebar filters
@@ -564,10 +596,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setEditingCategory(cat);
       setCategoryForm({
         name: cat.name,
-        slug: cat.slug,
-        description: cat.description,
+        slug: cat.slug || createSlug(cat.name),
+        description: cat.description || '',
         type: cat.type || 'both',
         subcategories: cat.subcategories || [],
+        seoTitle: cat.seoTitle || '',
+        metaDescription: cat.metaDescription || '',
+        primaryKeyword: cat.primaryKeyword || '',
+        relatedKeywords: Array.isArray(cat.relatedKeywords) ? cat.relatedKeywords.join(', ') : '',
+        h1Heading: cat.h1Heading || '',
+        seoDescription: cat.seoDescription || '',
+        bannerImage: cat.bannerImage || cat.image || '',
+        imageAlt: cat.imageAlt || '',
+        faqs: cat.faqs && cat.faqs.length > 0 ? cat.faqs : [],
+        isIndexed: cat.isIndexed !== false,
       });
     } else {
       setEditingCategory(null);
@@ -577,6 +619,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         description: '',
         type: 'package',
         subcategories: [],
+        seoTitle: '',
+        metaDescription: '',
+        primaryKeyword: '',
+        relatedKeywords: '',
+        h1Heading: '',
+        seoDescription: '',
+        bannerImage: '',
+        imageAlt: '',
+        faqs: [],
+        isIndexed: true,
       });
     }
     setSubcategoryInput('');
@@ -587,6 +639,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     e.preventDefault();
     if (!categoryForm.name) return;
 
+    const relKeywordsArray = categoryForm.relatedKeywords
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+
+    const catSlug = categoryForm.slug.trim() || createSlug(categoryForm.name);
+
     if (editingCategory) {
       updateCategoriesList(
         categoriesList.map((c) =>
@@ -594,10 +653,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ? {
                 ...c,
                 name: categoryForm.name,
-                slug: categoryForm.slug || categoryForm.name.toLowerCase().replace(/\s+/g, '-'),
+                slug: catSlug,
                 description: categoryForm.description,
                 type: categoryForm.type,
                 subcategories: categoryForm.subcategories,
+                seoTitle: categoryForm.seoTitle || `${categoryForm.name} Gift Boxes in Ethiopia | MBM Gifts`,
+                metaDescription:
+                  categoryForm.metaDescription ||
+                  `Discover thoughtful ${categoryForm.name.toLowerCase()} gifts, curated hampers, and personalized packages at MBM Gifts with delivery in Addis Ababa, Ethiopia.`,
+                primaryKeyword: categoryForm.primaryKeyword || `${categoryForm.name} gifts Ethiopia`,
+                relatedKeywords:
+                  relKeywordsArray.length > 0
+                    ? relKeywordsArray
+                    : [`${categoryForm.name} gifts Addis Ababa`, 'Luxury gift packages Ethiopia'],
+                h1Heading: categoryForm.h1Heading || `${categoryForm.name} Gift Packages & Presents in Ethiopia`,
+                seoDescription: categoryForm.seoDescription || categoryForm.description,
+                bannerImage: categoryForm.bannerImage || undefined,
+                imageAlt: categoryForm.imageAlt || `${categoryForm.name} luxury gift boxes in Addis Ababa, Ethiopia`,
+                faqs: categoryForm.faqs.filter((f) => f.question.trim() && f.answer.trim()),
+                isIndexed: categoryForm.isIndexed,
               }
             : c
         )
@@ -606,10 +680,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const newCat: GiftCategory = {
         id: `cat-${Date.now()}`,
         name: categoryForm.name,
-        slug: categoryForm.slug || categoryForm.name.toLowerCase().replace(/\s+/g, '-'),
+        slug: catSlug,
         description: categoryForm.description,
         type: categoryForm.type,
         subcategories: categoryForm.subcategories,
+        seoTitle: categoryForm.seoTitle || `${categoryForm.name} Gift Boxes in Ethiopia | MBM Gifts`,
+        metaDescription:
+          categoryForm.metaDescription ||
+          `Discover thoughtful ${categoryForm.name.toLowerCase()} gifts, curated hampers, and personalized packages at MBM Gifts with delivery in Addis Ababa, Ethiopia.`,
+        primaryKeyword: categoryForm.primaryKeyword || `${categoryForm.name} gifts Ethiopia`,
+        relatedKeywords:
+          relKeywordsArray.length > 0
+            ? relKeywordsArray
+            : [`${categoryForm.name} gifts Addis Ababa`, 'Luxury gift packages Ethiopia'],
+        h1Heading: categoryForm.h1Heading || `${categoryForm.name} Gift Packages & Presents in Ethiopia`,
+        seoDescription: categoryForm.seoDescription || categoryForm.description,
+        bannerImage: categoryForm.bannerImage || undefined,
+        imageAlt: categoryForm.imageAlt || `${categoryForm.name} luxury gift boxes in Addis Ababa, Ethiopia`,
+        faqs: categoryForm.faqs.filter((f) => f.question.trim() && f.answer.trim()),
+        isIndexed: categoryForm.isIndexed,
       };
       updateCategoriesList([...categoriesList, newCat]);
     }
@@ -742,6 +831,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         customUnitPricePerUnitUsd: pkg.customUnitPricePerUnitUsd != null ? pkg.customUnitPricePerUnitUsd.toString() : '',
         hasSizeOptions: pkg.hasSizeOptions || false,
         sizeOptionsInput: pkg.sizeOptions ? pkg.sizeOptions.map(s => s.label).join(', ') : '',
+        slug: pkg.slug || createSlug(pkg.name),
+        seoTitle: pkg.seoTitle || '',
+        metaDescription: pkg.metaDescription || '',
+        h1Heading: pkg.h1Heading || '',
+        primaryKeyword: pkg.primaryKeyword || '',
+        relatedKeywords: Array.isArray(pkg.relatedKeywords) ? pkg.relatedKeywords.join(', ') : '',
+        imageAlt: pkg.imageAlt || '',
+        isIndexed: pkg.isIndexed !== false,
       });
 
       // Load existing detailed items if available, or convert string array
@@ -828,6 +925,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         customUnitPricePerUnitUsd: '',
         hasSizeOptions: false,
         sizeOptionsInput: '',
+        slug: '',
+        seoTitle: '',
+        metaDescription: '',
+        h1Heading: '',
+        primaryKeyword: '',
+        relatedKeywords: '',
+        imageAlt: '',
+        isIndexed: true,
       });
       setPkgSubItems([]);
     }
@@ -1027,6 +1132,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ? pkgForm.sizeOptionsInput.split(',').map((s) => s.trim()).filter(Boolean).map((label) => ({ label }))
       : autoSizeItem?.sizeOptions;
 
+    const relPkgKeywords = pkgForm.relatedKeywords
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+    const pkgSlug = pkgForm.slug.trim() || createSlug(pkgForm.name);
+
     if (editingPkg) {
       const updated = packages.map((p) =>
         p.id === editingPkg.id
@@ -1062,6 +1173,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               customUnitPricePerUnitUsd: pkgForm.hasCustomUnit && pkgForm.customUnitPricePerUnitUsd ? parseFloat(pkgForm.customUnitPricePerUnitUsd) : undefined,
               hasSizeOptions: effectiveHasSizeOptions,
               sizeOptions: effectiveSizeOptions,
+              slug: pkgSlug,
+              seoTitle: pkgForm.seoTitle || `${pkgForm.name} | Luxury Gift Box in Ethiopia | MBM Gifts`,
+              metaDescription: pkgForm.metaDescription || (pkgForm.shortDesc ? `${pkgForm.name}: ${pkgForm.shortDesc}` : `Order ${pkgForm.name} at MBM Gifts with hand delivery in Addis Ababa, Ethiopia.`),
+              h1Heading: pkgForm.h1Heading || pkgForm.name,
+              primaryKeyword: pkgForm.primaryKeyword || `${pkgForm.name} Ethiopia`,
+              relatedKeywords: relPkgKeywords,
+              imageAlt: pkgForm.imageAlt || `${pkgForm.name} luxury gift package in Ethiopia`,
+              isIndexed: pkgForm.isIndexed,
             }
           : p
       );
@@ -1101,6 +1220,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         customUnitPricePerUnitUsd: pkgForm.hasCustomUnit && pkgForm.customUnitPricePerUnitUsd ? parseFloat(pkgForm.customUnitPricePerUnitUsd) : undefined,
         hasSizeOptions: effectiveHasSizeOptions,
         sizeOptions: effectiveSizeOptions,
+        slug: pkgSlug,
+        seoTitle: pkgForm.seoTitle || `${pkgForm.name} | Luxury Gift Box in Ethiopia | MBM Gifts`,
+        metaDescription: pkgForm.metaDescription || (pkgForm.shortDesc ? `${pkgForm.name}: ${pkgForm.shortDesc}` : `Order ${pkgForm.name} at MBM Gifts with hand delivery in Addis Ababa, Ethiopia.`),
+        h1Heading: pkgForm.h1Heading || pkgForm.name,
+        primaryKeyword: pkgForm.primaryKeyword || `${pkgForm.name} Ethiopia`,
+        relatedKeywords: relPkgKeywords,
+        imageAlt: pkgForm.imageAlt || `${pkgForm.name} luxury gift package in Ethiopia`,
+        isIndexed: pkgForm.isIndexed,
       };
       onSavePackages([newPkg, ...packages]);
     }
@@ -1383,7 +1510,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           
           <div className="flex items-center py-1">
             <img
-              src="/golden_logo.png"
+              src="/cristmass%20logo.png"
               alt="MBM Gifts Admin"
               referrerPolicy="no-referrer"
               className="h-14 sm:h-16 w-auto object-contain drop-shadow-xl"
@@ -3553,6 +3680,245 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 )}
               </div>
 
+              {/* SEO & Search Engine Optimization Fields */}
+              <div className="bg-[#FAF6EE] border border-[#D8C6A8]/70 rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-[#D8C6A8]/50 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-[#B8944A]" />
+                    <span className="text-xs font-black uppercase tracking-wider text-[#8E6E2F]">
+                      Google SEO & Landing Page Architecture
+                    </span>
+                  </div>
+                  <span className="text-[10px] bg-[#B8944A]/10 text-[#8E6E2F] px-2 py-0.5 rounded-full font-bold">
+                    Ethiopia Search Intent
+                  </span>
+                </div>
+
+                {/* Live Google Search Preview */}
+                <div className="bg-white border border-[#D8C6A8]/60 rounded-xl p-3.5 space-y-1 shadow-2xs">
+                  <span className="text-[10px] uppercase tracking-widest text-[#756457] font-bold block mb-1">
+                    Google Search Result Preview
+                  </span>
+                  <div className="text-xs text-[#202124] flex items-center gap-1 font-mono text-[11px] truncate">
+                    <span>https://www.mbmgifts.app</span>
+                    <span className="text-[#5f6368]">› {categoryForm.slug || 'category'}</span>
+                  </div>
+                  <div className="text-sm font-medium text-[#1a0dab] hover:underline cursor-pointer truncate font-sans">
+                    {categoryForm.seoTitle || `${categoryForm.name || 'Category'} Gift Boxes in Ethiopia | MBM Gifts`}
+                  </div>
+                  <p className="text-xs text-[#4d5156] line-clamp-2 leading-relaxed">
+                    {categoryForm.metaDescription || `Discover beautiful ${categoryForm.name || 'gift'} boxes, personalized presents and surprise packages at MBM Gifts with delivery across Addis Ababa, Ethiopia.`}
+                  </p>
+                </div>
+
+                {/* SEO Title & H1 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs uppercase text-[#8E6E2F] font-bold">
+                        SEO Title Tag
+                      </label>
+                      <span className="text-[10px] text-[#756457]">
+                        {categoryForm.seoTitle.length}/60 chars
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={categoryForm.seoTitle}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, seoTitle: e.target.value })}
+                      placeholder={`e.g. ${categoryForm.name || 'Birthday'} Gift Boxes in Ethiopia | MBM Gifts`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Landing Page H1 Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={categoryForm.h1Heading}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, h1Heading: e.target.value })}
+                      placeholder={`e.g. Beautiful ${categoryForm.name || 'Birthday'} Gift Boxes in Ethiopia`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Meta Description */}
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-xs uppercase text-[#8E6E2F] font-bold">
+                      Meta Description
+                    </label>
+                    <span className="text-[10px] text-[#756457]">
+                      {categoryForm.metaDescription.length}/160 chars
+                    </span>
+                  </div>
+                  <textarea
+                    value={categoryForm.metaDescription}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, metaDescription: e.target.value })}
+                    placeholder="Provide a compelling 140-160 character description including your gift offerings and delivery in Addis Ababa..."
+                    className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none h-18 resize-none leading-relaxed"
+                  />
+                </div>
+
+                {/* Keywords */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Primary Target Keyword
+                    </label>
+                    <input
+                      type="text"
+                      value={categoryForm.primaryKeyword}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, primaryKeyword: e.target.value })}
+                      placeholder={`e.g. ${categoryForm.name || 'Birthday'} gifts Ethiopia`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Related Keywords <span className="text-[10px] font-normal lowercase">(comma-separated)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={categoryForm.relatedKeywords}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, relatedKeywords: e.target.value })}
+                      placeholder="e.g. Addis Ababa delivery, surprise hampers, gifts for him"
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* In-depth Landing Page SEO Description */}
+                <div>
+                  <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                    Curated Landing Page Editorial Description (Shown Below Products)
+                  </label>
+                  <textarea
+                    value={categoryForm.seoDescription}
+                    onChange={(e) => setCategoryForm({ ...categoryForm, seoDescription: e.target.value })}
+                    placeholder="Write an informative, customer-focused overview explaining the types of gifts available, who they are suitable for, occasions, and delivery in Addis Ababa..."
+                    className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none h-24 resize-none leading-relaxed"
+                  />
+                </div>
+
+                {/* Image Alt & Indexing Status */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Category Image Alt Text
+                    </label>
+                    <input
+                      type="text"
+                      value={categoryForm.imageAlt}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, imageAlt: e.target.value })}
+                      placeholder={`e.g. Luxury ${categoryForm.name || 'gift'} boxes in Addis Ababa, Ethiopia`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Search Engine Indexing
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCategoryForm({ ...categoryForm, isIndexed: true })}
+                        className={`flex-1 p-2 rounded-lg border text-xs font-bold transition-all ${
+                          categoryForm.isIndexed
+                            ? 'bg-[#241A15] text-[#FAF6EE] border-[#241A15]'
+                            : 'bg-white/80 border-[#D8C6A8]/60 text-[#756457]'
+                        }`}
+                      >
+                        Index (Google)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCategoryForm({ ...categoryForm, isIndexed: false })}
+                        className={`flex-1 p-2 rounded-lg border text-xs font-bold transition-all ${
+                          !categoryForm.isIndexed
+                            ? 'bg-red-700 text-white border-red-700'
+                            : 'bg-white/80 border-[#D8C6A8]/60 text-[#756457]'
+                        }`}
+                      >
+                        Noindex
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Category FAQs Manager */}
+                <div className="pt-2 border-t border-[#D8C6A8]/40 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs uppercase font-bold text-[#8E6E2F] block">
+                        Category FAQs ({categoryForm.faqs.length})
+                      </span>
+                      <span className="text-[10px] text-[#756457]">
+                        Useful questions displayed on landing page and in Google FAQPage Schema
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCategoryForm({
+                          ...categoryForm,
+                          faqs: [...categoryForm.faqs, { question: '', answer: '' }],
+                        })
+                      }
+                      className="px-2.5 py-1 text-[11px] font-bold bg-[#B8944A] hover:bg-[#D9A514] text-white rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" /> Add FAQ
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                    {categoryForm.faqs.map((faq, idx) => (
+                      <div key={idx} className="bg-white/80 border border-[#D8C6A8]/50 rounded-xl p-3 relative space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCategoryForm({
+                              ...categoryForm,
+                              faqs: categoryForm.faqs.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="absolute top-2 right-2 text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                          title="Remove FAQ"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <input
+                          type="text"
+                          value={faq.question}
+                          onChange={(e) => {
+                            const updated = [...categoryForm.faqs];
+                            updated[idx] = { ...updated[idx], question: e.target.value };
+                            setCategoryForm({ ...categoryForm, faqs: updated });
+                          }}
+                          placeholder={`Question ${idx + 1}: e.g. Do you deliver birthday gifts in Addis Ababa?`}
+                          className="w-full pr-7 bg-transparent border-b border-[#D8C6A8]/50 pb-1 text-xs font-bold text-[#241A15] focus:outline-none focus:border-amber-400"
+                        />
+                        <textarea
+                          value={faq.answer}
+                          onChange={(e) => {
+                            const updated = [...categoryForm.faqs];
+                            updated[idx] = { ...updated[idx], answer: e.target.value };
+                            setCategoryForm({ ...categoryForm, faqs: updated });
+                          }}
+                          placeholder="Answer: e.g. Yes, we deliver across all sub-cities in Addis Ababa..."
+                          className="w-full bg-transparent text-xs text-[#5C4A3E] focus:outline-none h-12 resize-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <div className="pt-4 border-t border-[#D8C6A8]/40 flex justify-end gap-2">
                 <button
                   type="button"
@@ -4606,6 +4972,193 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Product SEO & Search Engine Optimization Fields */}
+              <div className="bg-[#FAF6EE] border border-[#D8C6A8]/70 rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-[#D8C6A8]/50 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-[#B8944A]" />
+                    <span className="text-xs font-black uppercase tracking-wider text-[#8E6E2F]">
+                      Product SEO & Google Snippet Architecture
+                    </span>
+                  </div>
+                  <span className="text-[10px] bg-[#B8944A]/10 text-[#8E6E2F] px-2 py-0.5 rounded-full font-bold">
+                    Indexable Product URL
+                  </span>
+                </div>
+
+                {/* Live Google Search Preview */}
+                <div className="bg-white border border-[#D8C6A8]/60 rounded-xl p-3.5 space-y-1 shadow-2xs">
+                  <span className="text-[10px] uppercase tracking-widest text-[#756457] font-bold block mb-1">
+                    Google Search Result Preview
+                  </span>
+                  <div className="text-xs text-[#202124] flex items-center gap-1 font-mono text-[11px] truncate">
+                    <span>https://www.mbmgifts.app</span>
+                    <span className="text-[#5f6368]">› products › {pkgForm.slug || 'product-slug'}</span>
+                  </div>
+                  <div className="text-sm font-medium text-[#1a0dab] hover:underline cursor-pointer truncate font-sans">
+                    {pkgForm.seoTitle || `${pkgForm.name || 'Gift Package'} | Luxury Gifts in Ethiopia | MBM Gifts`}
+                  </div>
+                  <p className="text-xs text-[#4d5156] line-clamp-2 leading-relaxed">
+                    {pkgForm.metaDescription || (pkgForm.shortDesc ? `${pkgForm.shortDesc} Order online with premium gift wrapping and delivery in Addis Ababa, Ethiopia.` : `Order the ${pkgForm.name || 'gift package'} from MBM Gifts. Luxury gift boxes, personalized presentation and delivery in Addis Ababa, Ethiopia.`)}
+                  </p>
+                </div>
+
+                {/* URL Slug & H1 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs uppercase text-[#8E6E2F] font-bold">
+                        Product URL Slug
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const s = pkgForm.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+                          setPkgForm({ ...pkgForm, slug: s });
+                        }}
+                        className="text-[10px] text-[#B8944A] hover:underline font-bold"
+                      >
+                        Auto-generate from Name
+                      </button>
+                    </div>
+                    <div className="flex items-center bg-white/90 border border-[#D8C6A8]/60 rounded-lg px-2.5 py-2">
+                      <span className="text-xs text-[#756457] font-mono mr-1">/products/</span>
+                      <input
+                        type="text"
+                        value={pkgForm.slug}
+                        onChange={(e) => setPkgForm({ ...pkgForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                        placeholder="e.g. the-gentleman"
+                        className="flex-1 bg-transparent text-xs text-[#241A15] focus:outline-none font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Product H1 Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={pkgForm.h1Heading}
+                      onChange={(e) => setPkgForm({ ...pkgForm, h1Heading: e.target.value })}
+                      placeholder={`e.g. ${pkgForm.name || 'The Gentleman'} Luxury Gift Package`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* SEO Title & Meta Description */}
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-xs uppercase text-[#8E6E2F] font-bold">
+                      SEO Title Tag
+                    </label>
+                    <span className="text-[10px] text-[#756457]">
+                      {pkgForm.seoTitle.length}/60 chars
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={pkgForm.seoTitle}
+                    onChange={(e) => setPkgForm({ ...pkgForm, seoTitle: e.target.value })}
+                    placeholder={`e.g. ${pkgForm.name || 'The Executive Dad'} | Luxury Gift Box in Ethiopia | MBM Gifts`}
+                    className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-xs uppercase text-[#8E6E2F] font-bold">
+                      Meta Description
+                    </label>
+                    <span className="text-[10px] text-[#756457]">
+                      {pkgForm.metaDescription.length}/160 chars
+                    </span>
+                  </div>
+                  <textarea
+                    value={pkgForm.metaDescription}
+                    onChange={(e) => setPkgForm({ ...pkgForm, metaDescription: e.target.value })}
+                    placeholder="Provide a compelling product description (140-160 chars) including key items, occasion, and delivery in Addis Ababa..."
+                    className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none h-18 resize-none leading-relaxed"
+                  />
+                </div>
+
+                {/* Keywords */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Primary Target Keyword
+                    </label>
+                    <input
+                      type="text"
+                      value={pkgForm.primaryKeyword}
+                      onChange={(e) => setPkgForm({ ...pkgForm, primaryKeyword: e.target.value })}
+                      placeholder={`e.g. ${pkgForm.name || 'luxury gift box'} Ethiopia`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Related Keywords <span className="text-[10px] font-normal lowercase">(comma-separated)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={pkgForm.relatedKeywords}
+                      onChange={(e) => setPkgForm({ ...pkgForm, relatedKeywords: e.target.value })}
+                      placeholder="e.g. Addis Ababa gift delivery, gifts for him, premium package"
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Image Alt & Indexing Status */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Image Alt Text (Descriptive)
+                    </label>
+                    <input
+                      type="text"
+                      value={pkgForm.imageAlt}
+                      onChange={(e) => setPkgForm({ ...pkgForm, imageAlt: e.target.value })}
+                      placeholder={`e.g. ${pkgForm.name || 'Luxury'} gift box with satin ribbon in Addis Ababa`}
+                      className="w-full bg-white/90 border border-[#D8C6A8]/60 rounded-lg p-2.5 text-xs text-[#241A15] focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase text-[#8E6E2F] font-bold mb-1">
+                      Google Indexing Status
+                    </label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPkgForm({ ...pkgForm, isIndexed: true })}
+                        className={`flex-1 p-2 rounded-lg border text-xs font-bold transition-all ${
+                          pkgForm.isIndexed
+                            ? 'bg-[#241A15] text-[#FAF6EE] border-[#241A15]'
+                            : 'bg-white/80 border-[#D8C6A8]/60 text-[#756457]'
+                        }`}
+                      >
+                        Index (Google)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPkgForm({ ...pkgForm, isIndexed: false })}
+                        className={`flex-1 p-2 rounded-lg border text-xs font-bold transition-all ${
+                          !pkgForm.isIndexed
+                            ? 'bg-red-700 text-white border-red-700'
+                            : 'bg-white/80 border-[#D8C6A8]/60 text-[#756457]'
+                        }`}
+                      >
+                        Noindex
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -232,12 +232,13 @@ export const Reviews: React.FC = () => {
         <div style={{ textAlign: 'center', maxWidth: 520, margin: '0 auto 48px' }}>
           <div
             style={{
-              color: '#8E6E2F',
+              color: '#5C4314',
               fontSize: 11,
               letterSpacing: '0.25em',
               textTransform: 'uppercase',
               fontWeight: 700,
               marginBottom: 8,
+              textShadow: '0 1px 1px rgba(255,255,255,0.45)',
             }}
           >
             Real Google Reviews
@@ -282,24 +283,15 @@ export const Reviews: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Marquee track (full-bleed) ── */}
-      <div style={{ position: 'relative', overflow: 'hidden' }}>
-        {/* Left fade */}
-        <div
-          style={{
-            position: 'absolute', left: 0, top: 0, bottom: 0, width: 80,
-            background: 'linear-gradient(90deg, #fff 0%, transparent 100%)',
-            zIndex: 2, pointerEvents: 'none',
-          }}
-        />
-        {/* Right fade */}
-        <div
-          style={{
-            position: 'absolute', right: 0, top: 0, bottom: 0, width: 80,
-            background: 'linear-gradient(270deg, #fff 0%, transparent 100%)',
-            zIndex: 2, pointerEvents: 'none',
-          }}
-        />
+      {/* ── Marquee track (full-bleed with transparent edge mask so background stays seamless) ── */}
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          maskImage: 'linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%)',
+        }}
+      >
         <div
           className="reviews-marquee"
           style={{

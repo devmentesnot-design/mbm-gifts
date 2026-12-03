@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PreparedPackage, CustomBoxOption, CUSTOM_ITEMS, calculateCustomUnitPrice } from '../data/giftsData';
+import { updateDocumentHead, SITE_URL, createSlug } from '../utils/seoData';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CartItem } from '../types/cart';
@@ -75,6 +76,82 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
   const { buyerMarket, currency } = useMarket();
   const [addedToast, setAddedToast] = useState(false);
   const [giftNote, setGiftNote] = useState('');
+
+  // SEO Architecture Head & Schema.org JSON-LD synchronization
+  useEffect(() => {
+    const productSlug = packageData.slug || createSlug(packageData.name);
+    const productUrl = `${SITE_URL}/products/${productSlug}`;
+    const productPrice = buyerMarket === 'INTERNATIONAL' && packageData.price_usd
+      ? packageData.price_usd
+      : packageData.price;
+    const priceCurrency = buyerMarket === 'INTERNATIONAL' ? 'USD' : 'ETB';
+
+    const seoTitle = packageData.seoTitle || `${packageData.name} | Luxury Gift Box in Ethiopia | MBM Gifts`;
+    const seoDescription = packageData.metaDescription || (packageData.shortDesc
+      ? `${packageData.name}: ${packageData.shortDesc}`
+      : `Order ${packageData.name} at MBM Gifts with hand delivery in Addis Ababa, Ethiopia.`);
+
+    const jsonLd = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        'name': packageData.name,
+        'image': packageData.image ? (packageData.image.startsWith('http') ? packageData.image : `${SITE_URL}${packageData.image}`) : undefined,
+        'description': packageData.shortDesc || seoDescription,
+        'offers': {
+          '@type': 'Offer',
+          'price': productPrice,
+          'priceCurrency': priceCurrency,
+          'availability': 'https://schema.org/InStock',
+          'url': productUrl,
+          'seller': {
+            '@type': 'Organization',
+            'name': 'MBM Luxury Gifts'
+          }
+        },
+        'aggregateRating': {
+          '@type': 'AggregateRating',
+          'ratingValue': packageData.rating || 5.0,
+          'reviewCount': packageData.reviewsCount || 100
+        }
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+          {
+            '@type': 'ListItem',
+            'position': 1,
+            'name': 'Home',
+            'item': SITE_URL
+          },
+          {
+            '@type': 'ListItem',
+            'position': 2,
+            'name': packageData.category || 'Gifts',
+            'item': `${SITE_URL}/${createSlug(packageData.category || 'gifts')}-gifts`
+          },
+          {
+            '@type': 'ListItem',
+            'position': 3,
+            'name': packageData.name,
+            'item': productUrl
+          }
+        ]
+      }
+    ];
+
+    updateDocumentHead({
+      title: seoTitle,
+      description: seoDescription,
+      canonicalUrl: productUrl,
+      keywords: packageData.relatedKeywords || [packageData.name, `${packageData.category} gift Ethiopia`, 'Luxury gift Addis Ababa'],
+      robots: packageData.isIndexed !== false ? 'index, follow' : 'noindex, nofollow',
+      ogType: 'product',
+      ogImage: packageData.image,
+      jsonLd
+    });
+  }, [packageData, buyerMarket]);
 
   // Find all included items that require client customization
   const customizableSubItems = React.useMemo(() => {
@@ -559,7 +636,7 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
             </button>
 
             <div className="text-xs text-[#756457] font-inter hidden sm:block">
-              <span>Home</span> / <span className="text-[#B8944A] font-semibold">Packages</span> / <span className="text-[#241A15] font-medium">{packageData.name}</span>
+              <button onClick={onNavigateHome} className="hover:underline hover:text-[#B8944A] cursor-pointer">Home</button> / <span className="text-[#B8944A] font-semibold">{packageData.category || 'Packages'}</span> / <span className="text-[#241A15] font-medium">{packageData.name}</span>
             </div>
           </div>
         </div>
@@ -583,7 +660,7 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
                 <div className="relative w-full aspect-square rounded-2xl overflow-hidden border border-[#D8C6A8]/70 bg-white/80 shadow-md group flex items-center justify-center p-4">
                   <img
                     src={packageData.image}
-                    alt={packageData.name}
+                    alt={packageData.imageAlt || `${packageData.name} luxury gift box in Ethiopia`}
                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
                   />
                   {packageData.badge && (
@@ -919,7 +996,7 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
               {relatedPackages.map((relPkg) => (
                 <div
                   key={relPkg.id}
-                  onClick={() => onNavigateToPackage(relPkg.id)}
+                  onClick={() => onNavigateToPackage(relPkg.slug || createSlug(relPkg.name) || relPkg.id)}
                   className="luxury-satin-card luxury-satin-card-hover rounded-2xl overflow-hidden hover:-translate-y-1 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-md flex flex-col justify-between"
                 >
                   <div className="p-3.5">

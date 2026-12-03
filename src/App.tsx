@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { GiftShopBody } from './components/GiftShopBody';
@@ -17,6 +17,18 @@ import { MyOrdersPage } from './components/MyOrdersPage';
 import { ProfilePage } from './components/ProfilePage';
 import { MarketWelcomeModal } from './components/MarketWelcomeModal';
 import { AdvanceNoticeModal } from './components/AdvanceNoticeModal';
+import { NotFoundPage } from './components/NotFoundPage';
+import { ScrollStickman } from './components/ScrollStickman';
+import { ContinuousSatinBackground } from './components/ContinuousSatinBackground';
+import {
+  SITE_URL,
+  DEFAULT_OG_IMAGE,
+  createSlug,
+  CATEGORY_ALIAS_MAP,
+  CORE_CATEGORY_SEO,
+  resolveCategorySEO,
+  updateDocumentHead
+} from './utils/seoData';
 import { supabase } from './lib/supabase';
 import { CartItem, CartItemPrepared, CartItemCustom, Order, OrderStatus, PaymentStatus } from './types/cart';
 import {
@@ -24,6 +36,7 @@ import {
   CustomBoxOption,
   GiftCategory,
   GiftBoxStyle,
+  DEFAULT_CATEGORIES,
   getStoredPackages,
   saveStoredPackages,
   deleteStoredPackage,
@@ -100,12 +113,183 @@ export default function App() {
     }
   }, [cartItems]);
 
+  // Determine if current URL corresponds to a category landing page or subcategory
+  const matchedCategory = useMemo(() => {
+    const [pathPart, queryPart] = currentPath.split('?');
+    const rawSlug = pathPart.replace(/^\//, '').replace(/\/$/, '').toLowerCase().trim();
+    const searchParams = new URLSearchParams(queryPart || (typeof window !== 'undefined' ? window.location.search : ''));
+    const querySub = searchParams.get('sub') || searchParams.get('subcategory') || undefined;
+
+    if (!rawSlug || rawSlug === 'gifts') {
+      return { isCategory: true, name: 'All', slug: 'gifts', subcategory: querySub };
+    }
+
+    const allCategoriesList = categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+
+    // 1. Check alias dictionary (e.g. 'birthday-gifts', 'fathers-day-gifts', etc.)
+    const aliasKey = CATEGORY_ALIAS_MAP[rawSlug];
+    if (aliasKey && CORE_CATEGORY_SEO[aliasKey]) {
+      const preset = CORE_CATEGORY_SEO[aliasKey];
+      return { isCategory: true, name: preset.name, slug: preset.slug, subcategory: querySub };
+    }
+
+    // 2. Check dynamic categories from state/database
+    const found = allCategoriesList.find(
+      (c: GiftCategory) => (c.slug && c.slug.toLowerCase().trim() === rawSlug) || createSlug(c.name) === rawSlug
+    );
+    if (found) {
+      return {
+        isCategory: true,
+        name: found.name,
+        slug: found.slug || createSlug(found.name),
+        subcategory: querySub,
+      };
+    }
+
+    // 3. Subcategory in path with slash (e.g. /birthday-gifts/for-him or /birthday/for-him)
+    if (rawSlug.includes('/')) {
+      const [parentPart, subPart] = rawSlug.split('/');
+      const parentAlias = CATEGORY_ALIAS_MAP[parentPart];
+      const parentPreset = parentAlias ? CORE_CATEGORY_SEO[parentAlias] : null;
+      const parentCat = allCategoriesList.find(
+        (c) => (c.slug && c.slug.toLowerCase().trim() === parentPart) || createSlug(c.name) === parentPart
+      ) || (parentPreset ? { name: parentPreset.name, slug: parentPreset.slug, subcategories: [] } : null);
+
+      if (parentCat) {
+        const catObj = allCategoriesList.find(c => c.name.toLowerCase() === parentCat.name.toLowerCase());
+        const exactSub = catObj?.subcategories?.find(
+          s => createSlug(s) === subPart || s.toLowerCase() === subPart.replace(/-/g, ' ')
+        );
+        return {
+          isCategory: true,
+          name: parentCat.name,
+          slug: parentCat.slug || createSlug(parentCat.name),
+          subcategory: exactSub || subPart.replace(/-/g, ' '),
+        };
+      }
+    }
+
+    // 4. Subcategory in slug with dash (e.g. /birthday-for-him or /birthday-gifts-for-him)
+    for (const cat of allCategoriesList) {
+      const catSlug = (cat.slug || createSlug(cat.name)).toLowerCase();
+      const baseCatSlug = createSlug(cat.name).toLowerCase();
+      if (cat.subcategories && cat.subcategories.length > 0) {
+        for (const sub of cat.subcategories) {
+          const subSlug = createSlug(sub).toLowerCase();
+          if (
+            rawSlug === `${catSlug}-${subSlug}` ||
+            rawSlug === `${baseCatSlug}-${subSlug}` ||
+            rawSlug === `${catSlug}/${subSlug}`
+          ) {
+            return {
+              isCategory: true,
+              name: cat.name,
+              slug: cat.slug || createSlug(cat.name),
+              subcategory: sub,
+            };
+          }
+        }
+      }
+    }
+
+    return null;
+  }, [currentPath, categories]);
+
+  // Dynamic SEO Synchronization for Category Landing Pages & Home
+  useEffect(() => {
+    const isSpecialRoute =
+      currentPath.startsWith('/login') ||
+      currentPath.startsWith('/cart') ||
+      currentPath.startsWith('/admin') ||
+      currentPath.startsWith('/profile') ||
+      currentPath.startsWith('/my-orders') ||
+      currentPath.startsWith('/orders') ||
+      currentPath.startsWith('/about') ||
+      currentPath.startsWith('/how-to-order') ||
+      currentPath.startsWith('/checkout') ||
+      currentPath.startsWith('/products/') ||
+      currentPath.startsWith('/package/');
+
+    if (isSpecialRoute) return;
+
+    if (matchedCategory) {
+      const seo = resolveCategorySEO(matchedCategory.name, categories);
+      const canonicalUrl =
+        matchedCategory.slug === 'gifts' && currentPath === '/'
+          ? `${SITE_URL}/`
+          : `${SITE_URL}/${matchedCategory.slug}`;
+
+      const jsonLd = [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          'name': seo.seoTitle,
+          'description': seo.metaDescription,
+          'url': canonicalUrl,
+          'hasPart': {
+            '@type': 'ItemList',
+            'name': `${seo.name} Gifts in Ethiopia`
+          }
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          'itemListElement': [
+            {
+              '@type': 'ListItem',
+              'position': 1,
+              'name': 'Home',
+              'item': `${SITE_URL}/`
+            },
+            ...(matchedCategory.slug !== 'gifts'
+              ? [
+                {
+                  '@type': 'ListItem',
+                  'position': 2,
+                  'name': seo.name,
+                  'item': canonicalUrl
+                }
+              ]
+              : [])
+          ]
+        },
+        ...(seo.faqs && seo.faqs.length > 0
+          ? [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              'mainEntity': seo.faqs.map((f) => ({
+                '@type': 'Question',
+                'name': f.question,
+                'acceptedAnswer': {
+                  '@type': 'Answer',
+                  'text': f.answer
+                }
+              }))
+            }
+          ]
+          : [])
+      ];
+
+      updateDocumentHead({
+        title: seo.seoTitle,
+        description: seo.metaDescription,
+        canonicalUrl: canonicalUrl,
+        keywords: seo.relatedKeywords,
+        robots: seo.isIndexed !== false ? 'index, follow' : 'noindex, nofollow',
+        ogType: 'website',
+        ogImage: seo.bannerImage || DEFAULT_OG_IMAGE,
+        jsonLd
+      });
+    }
+  }, [matchedCategory, currentPath, categories]);
+
   useEffect(() => {
     // Handle OAuth callback from URL hash
     const handleOAuthCallback = async () => {
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
       const accessToken = hashParams.get('access_token');
-      
+
       if (accessToken) {
         console.log('🔐 OAuth callback detected, processing...');
         // OAuth callback detected - let Supabase handle it
@@ -138,9 +322,9 @@ export default function App() {
       // Only use demo session if Supabase completely fails
       const demo = localStorage.getItem('mbm_demo_session');
       if (demo) {
-        try { 
-          setSession(JSON.parse(demo)); 
-        } catch {}
+        try {
+          setSession(JSON.parse(demo));
+        } catch { }
       }
     });
 
@@ -164,7 +348,7 @@ export default function App() {
     const loadData = async () => {
       // First, seed initial data if database is empty
       await seedInitialData();
-      
+
       // Then load data
       const [pkgs, items, ords, cats, boxes] = await Promise.all([
         getStoredPackages(),
@@ -179,7 +363,7 @@ export default function App() {
       setCategories(cats);
       setGiftBoxes(boxes);
     };
-    
+
     loadData();
 
     return () => subscription.unsubscribe();
@@ -348,7 +532,7 @@ export default function App() {
     setPendingOrder(newOrder);
     try {
       localStorage.setItem('mbm_pending_order', JSON.stringify(newOrder));
-    } catch {}
+    } catch { }
     navigateTo('/checkout/payment');
   };
 
@@ -363,7 +547,7 @@ export default function App() {
   ) => {
     if (pendingOrder) {
       console.log('💾 Saving finalized order to database:', pendingOrder.id);
-      
+
       const nowIso = new Date().toISOString();
       const isPaid = paymentStatus === 'PAID';
 
@@ -379,19 +563,19 @@ export default function App() {
         transactionId: transactionId || pendingOrder.transactionId,
         paymentSubmittedAt: nowIso,
       };
-      
+
       try {
         await saveSingleOrder(finalizedOrder);
         console.log('✅ Order saved to database successfully:', finalizedOrder.id);
-        
+
         // Fetch fresh orders directly from DB
         const freshOrders = await getStoredOrders();
         setOrders(freshOrders);
-        
+
         // Clear active cart items upon successful DB save
         setCartItems([]);
         localStorage.removeItem('mbm_gifts_cart');
-        
+
         // Keep finalized order in pendingOrder state
         setPendingOrder(finalizedOrder);
         localStorage.setItem('mbm_pending_order', JSON.stringify(finalizedOrder));
@@ -510,7 +694,7 @@ export default function App() {
         (ci) =>
           ci.type !== 'package' &&
           (('item' in ci && ci.item?.id === item.id) ||
-           ('selectedItems' in ci && ci.selectedItems?.length === 1 && ci.selectedItems[0]?.id === item.id)) &&
+            ('selectedItems' in ci && ci.selectedItems?.length === 1 && ci.selectedItems[0]?.id === item.id)) &&
           ci.customerInputText === customBox.customerInputText &&
           ci.customerInputImageUrl === customBox.customerInputImageUrl &&
           ci.customSidesSelected === customBox.customSidesSelected &&
@@ -552,7 +736,7 @@ export default function App() {
     });
 
     setCartItems(currentList);
-    
+
     // Auto navigate to cart
     handleNavigateToCart();
   };
@@ -614,11 +798,11 @@ export default function App() {
       return null;
     }
 
-    const currentRole = userRole || 
-                        session?.user?.user_metadata?.role || 
-                        localStorage.getItem(`mbm_user_role_${session.user?.id}`) || 
-                        localStorage.getItem('mbm_global_role') || 
-                        'customer';
+    const currentRole = userRole ||
+      session?.user?.user_metadata?.role ||
+      localStorage.getItem(`mbm_user_role_${session.user?.id}`) ||
+      localStorage.getItem('mbm_global_role') ||
+      'customer';
 
     if (currentRole !== 'admin') {
       return (
@@ -631,7 +815,7 @@ export default function App() {
               localStorage.setItem('mbm_global_role', 'admin');
               try {
                 await supabase.from('profiles').update({ role: 'admin' }).eq('id', session.user.id);
-              } catch {}
+              } catch { }
               setUserRole('admin');
             }
             navigateTo('/admin');
@@ -687,7 +871,7 @@ export default function App() {
     const searchParams = new URLSearchParams(window.location.search);
     const returnTxRef = searchParams.get('tx_ref') || searchParams.get('trx_ref');
     const orderIdParam = searchParams.get('order_id');
-    
+
     let activeOrder: Order | null = pendingOrder;
     if (orderIdParam) {
       activeOrder = orders.find(o => o.id === orderIdParam) || null;
@@ -698,9 +882,9 @@ export default function App() {
     if (!activeOrder) {
       const savedPending = localStorage.getItem('mbm_pending_order');
       if (savedPending) {
-        try { 
-          activeOrder = JSON.parse(savedPending) as Order; 
-        } catch(e) {}
+        try {
+          activeOrder = JSON.parse(savedPending) as Order;
+        } catch (e) { }
       }
     }
 
@@ -781,9 +965,16 @@ export default function App() {
     );
   }
 
-  if (currentPath.startsWith('/package/')) {
-    const pkgId = currentPath.replace('/package/', '');
-    const pkgData = packages.find((p) => p.id === pkgId) || packages[0];
+  if (currentPath.startsWith('/products/') || currentPath.startsWith('/package/')) {
+    const slugOrId = currentPath.startsWith('/products/')
+      ? currentPath.replace('/products/', '')
+      : currentPath.replace('/package/', '');
+
+    const pkgData = packages.find(
+      (p) => (p.slug && p.slug.toLowerCase() === slugOrId.toLowerCase()) ||
+        createSlug(p.name) === slugOrId.toLowerCase() ||
+        p.id === slugOrId
+    );
 
     if (pkgData) {
       return (
@@ -795,29 +986,46 @@ export default function App() {
           cartItems={cartItems}
           onOpenCart={handleNavigateToCart}
           onNavigateToLogin={() => navigateTo('/login')}
-          onNavigateToPackage={(id: string) => navigateTo(`/package/${id}`)}
+          onNavigateToPackage={(identifier: string) => navigateTo(`/products/${identifier}`)}
           onNavigateHome={() => navigateTo('/')}
           onAddToCartPrepared={handleAddToCartPrepared}
         />
       );
     }
+
+    if (packages.length > 0) {
+      return (
+        <NotFoundPage
+          session={session}
+          cartItems={cartItems}
+          onOpenCart={handleNavigateToCart}
+          onNavigateToLogin={() => navigateTo('/login')}
+          onNavigate={navigateTo}
+        />
+      );
+    }
+  }
+
+  // If the path does not match any known category or static page, render 404
+  if (!matchedCategory) {
+    return (
+      <NotFoundPage
+        session={session}
+        cartItems={cartItems}
+        onOpenCart={handleNavigateToCart}
+        onNavigateToLogin={() => navigateTo('/login')}
+        onNavigate={navigateTo}
+      />
+    );
   }
 
   return (
     <>
       {/* First-visit market welcome modal — rendered above all pages */}
       <MarketWelcomeModal />
-      
+
       {/* First-visit ordering notice modal */}
       <AdvanceNoticeModal />
-
-      {/* Global Fixed Satin Background Layer */}
-      <div 
-        className="fixed inset-0 pointer-events-none -z-50 bg-cover bg-center bg-no-repeat bg-fixed"
-        style={{
-          backgroundImage: `url('/global-satin-bg.png')`,
-        }}
-      />
 
       <div className="min-h-screen w-full text-[#241A15] font-inter selection:bg-[#E6D5B8] selection:text-[#241A15] bg-transparent relative flex flex-col justify-between">
         {/* Top Navbar */}
@@ -833,29 +1041,35 @@ export default function App() {
         <Hero
           onExplorePackages={handleExplorePackages}
           packages={packages}
-          onViewPackageDetail={(id) => navigateTo(`/package/${id}`)}
+          onViewPackageDetail={(idOrSlug) => navigateTo(`/products/${idOrSlug}`)}
         />
 
-        {/* Unified Gift Shop Body Section (Packages & Custom Builder) */}
-        <GiftShopBody
-          categories={categories}
-          giftBoxes={giftBoxes}
-          packages={packages}
-          customItems={customItems}
-          onAddToCartPrepared={handleAddToCartPrepared}
-          onAddToCartCustom={handleAddToCartCustom}
-          onViewPackageDetail={(id: string) => navigateTo(`/package/${id}`)}
-        />
+        {/* Continuous #fcead4 background across all post-hero sections & footer */}
+        <ContinuousSatinBackground>
+          {/* Unified Gift Shop Body Section (Packages & Custom Builder) */}
+          <GiftShopBody
+            categories={categories}
+            giftBoxes={giftBoxes}
+            packages={packages}
+            customItems={customItems}
+            onAddToCartPrepared={handleAddToCartPrepared}
+            onAddToCartCustom={handleAddToCartCustom}
+            onViewPackageDetail={(id: string) => navigateTo(`/package/${id}`)}
+          />
 
-        {/* Smart Gift Assistant Finder */}
-        <GiftFinder packages={packages} onAddToCart={handleAddToCartPrepared} />
+          {/* Smart Gift Assistant Finder */}
+          <GiftFinder packages={packages} onAddToCart={handleAddToCartPrepared} />
 
-        {/* Customer Reviews & Quality Guarantees */}
-        <Reviews />
+          {/* Customer Reviews & Quality Guarantees */}
+          <Reviews />
 
-        {/* Footer */}
-        <Footer />
+          {/* Footer */}
+          <Footer />
+        </ContinuousSatinBackground>
       </div>
+
+      {/* Cute Christmas Scroll Stickman fixed on far-right edge */}
+      <ScrollStickman />
     </>
   );
 }

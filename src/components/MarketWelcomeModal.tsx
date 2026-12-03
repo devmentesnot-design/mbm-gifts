@@ -68,9 +68,9 @@ export const MarketWelcomeModal: React.FC = () => {
                 `}
               >
                 <img
-                  src="/golden_logo.png"
+                  src="/cristmass%20logo.png"
                   alt="MBM Gifts"
-                  className="w-full h-full object-contain drop-shadow-md scale-[1.8]"
+                  className="w-full h-full object-contain drop-shadow-md p-1.5"
                 />
               </div>
 

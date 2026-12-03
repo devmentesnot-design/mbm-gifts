@@ -196,7 +196,7 @@ export const LoginPage: React.FC = () => {
 
           <div>
             <div className="mb-4">
-              <img src="/brand_logo_alt.png" alt="MBM Gifts" referrerPolicy="no-referrer" className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-md transform origin-left" />
+              <img src="/cristmass%20logo.png" alt="MBM Gifts" referrerPolicy="no-referrer" className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-md transform origin-left" />
             </div>
             <p className="text-sm text-[#F7F1E7] max-w-md font-light leading-relaxed bg-[#241A15]/80 backdrop-blur-md p-4 rounded-2xl border border-[#D8C6A8]/30 shadow-xl">
               Curating unforgettable moments. Sign in or create an account to access your bespoke gifts and track your orders.
@@ -215,7 +215,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="max-w-md w-full mt-8 lg:mt-0 bg-[#FBF8F2] border border-[#D8C6A8] rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl">
           <div className="lg:hidden flex justify-center mb-8">
-            <img src="/brand_logo_alt.png" alt="MBM Gifts" referrerPolicy="no-referrer" className="h-12 sm:h-16 w-auto object-contain drop-shadow-md" />
+            <img src="/cristmass%20logo.png" alt="MBM Gifts" referrerPolicy="no-referrer" className="h-12 sm:h-16 w-auto object-contain drop-shadow-md" />
           </div>
 
           {isFromCart && (

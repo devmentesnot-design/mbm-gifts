@@ -107,7 +107,63 @@ export const Navbar: React.FC<NavbarProps> = ({ cartItems, session, onOpenCart, 
 
   return (
     <>
-      <header className="sticky top-0 w-full px-4 sm:px-8 lg:px-12 py-2 h-16 sm:h-20 flex items-center justify-between z-30 transition-all duration-300" style={{background: 'linear-gradient(to bottom, rgba(255,252,246,0.98) 0%, rgba(250,244,232,0.93) 55%, rgba(245,236,220,0.60) 85%, rgba(245,236,220,0) 100%)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)'}}>
+      {/* Continuous Snowfall from Navbar */}
+      <style>{`
+        @keyframes mbm-snowfall {
+          0% {
+            transform: translate3d(0, -10px, 0) rotate(0deg);
+            opacity: 0;
+          }
+          10% {
+            opacity: 0.85;
+          }
+          90% {
+            opacity: 0.75;
+          }
+          100% {
+            transform: translate3d(35px, 100vh, 0) rotate(360deg);
+            opacity: 0;
+          }
+        }
+        .mbm-snowflake {
+          position: fixed;
+          top: -12px;
+          color: #ffffff;
+          text-shadow: 0 0 6px rgba(184, 148, 74, 0.45), 0 1px 3px rgba(36, 26, 21, 0.2);
+          pointer-events: none;
+          user-select: none;
+          z-index: 40;
+          animation-name: mbm-snowfall;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+        }
+      `}</style>
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-40" aria-hidden="true">
+        {Array.from({ length: 32 }).map((_, idx) => {
+          const left = ((idx * 37 + 11) % 100);
+          const duration = 7 + (idx % 6) * 1.4;
+          const delay = -((idx * 1.7) % 10);
+          const size = 10 + (idx % 4) * 4;
+          const opacity = 0.55 + (idx % 4) * 0.12;
+          return (
+            <span
+              key={idx}
+              className="mbm-snowflake"
+              style={{
+                left: `${left}%`,
+                fontSize: `${size}px`,
+                opacity,
+                animationDuration: `${duration}s`,
+                animationDelay: `${delay}s`,
+              }}
+            >
+              ❄
+            </span>
+          );
+        })}
+      </div>
+
+      <header className="sticky top-0 w-full px-4 sm:px-8 lg:px-12 py-2 h-16 sm:h-20 flex items-center justify-between z-30 transition-all duration-300" style={{background: 'linear-gradient(to bottom, rgba(255,252,246,0.72) 0%, rgba(250,244,232,0.58) 65%, rgba(245,236,220,0.22) 92%, rgba(245,236,220,0) 100%)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)'}}>
         {/* Brand Logo with bright faded backdrop aura */}
         <div className="relative flex items-center">
           {/* Soft bright faded backdrop spotlight for crisp logo contrast */}
@@ -123,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({ cartItems, session, onOpenCart, 
             className="relative z-10 flex items-center transition-transform hover:scale-105 py-0.5"
           >
             <img
-              src="/golden_logo.png"
+              src="/cristmass%20logo.png"
               alt="MBM Gifts"
               referrerPolicy="no-referrer"
               className="h-12 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-[0_1px_3px_rgba(36,26,21,0.2)] transform origin-left"
@@ -291,7 +347,7 @@ export const Navbar: React.FC<NavbarProps> = ({ cartItems, session, onOpenCart, 
       >
         <div className="px-6 py-5 flex items-center justify-between border-b border-[#D8C6A8]/20">
           <img
-            src="/brand_logo_alt.png"
+            src="/cristmass%20logo.png"
             alt="MBM Gifts"
             referrerPolicy="no-referrer"
             className="h-12 sm:h-14 w-auto object-contain drop-shadow-md"

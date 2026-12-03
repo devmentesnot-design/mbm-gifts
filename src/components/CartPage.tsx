@@ -42,11 +42,11 @@ const getSavedDraft = (): CartFormDraft => {
   }
 };
 
-// Calculate minimum allowed delivery date: today + 2 days (cannot choose today or tomorrow)
-// e.g. if today is 9th, minimum selectable is 11th.
+// Calculate minimum allowed delivery date: today + 3 days
+// e.g. if today is 9th, minimum selectable is 12th.
 export const getMinDeliveryDate = (): string => {
   const d = new Date();
-  d.setDate(d.getDate() + 2);
+  d.setDate(d.getDate() + 3);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -246,12 +246,12 @@ export const CartPage: React.FC<CartPageProps> = ({
 
     const minDate = getMinDeliveryDate();
     if (!deliveryDate || !deliveryDate.trim()) {
-      setValidationError('Please choose a delivery date. Orders require at least 2 days advance notice (today and tomorrow are not available).');
+      setValidationError('Please choose a delivery date. Orders require at least 3 days advance notice.');
       return;
     }
 
     if (deliveryDate.trim() < minDate) {
-      setValidationError('Please select a delivery date at least 2 days in advance (today and tomorrow cannot be selected).');
+      setValidationError('Please select a delivery date at least 3 days in advance.');
       return;
     }
 
@@ -869,7 +869,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                           <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B8944A]/50 pointer-events-none" />
                         </div>
                         <p className="text-[10px] text-[#8E6E2F] mt-1.5 font-medium">
-                          * Minimum 2 days advance notice required (earliest available: {formatMinDeliveryDate(minDeliveryDate)})
+                          * Minimum 3 days advance notice required (earliest available: {formatMinDeliveryDate(minDeliveryDate)})
                         </p>
                       </div>
 

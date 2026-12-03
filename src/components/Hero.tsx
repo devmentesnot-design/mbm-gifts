@@ -22,24 +22,57 @@ export const Hero: React.FC<HeroProps> = ({
 
   return (
     <section
-      className="relative w-full lg:aspect-[2089/753] min-h-0 lg:max-h-[640px] overflow-hidden flex flex-col justify-between select-none bg-transparent"
+      className="relative w-full min-h-[340px] sm:min-h-[400px] lg:min-h-[500px] lg:h-[calc(100svh-80px)] lg:max-h-[860px] overflow-hidden flex flex-col justify-between select-none bg-[#fcead4]"
     >
-      {/* Desktop Real Hero Background (Panoramic header image fitted cleanly) */}
+      {/* Full-bleed Hero Image sized to fit 1870x841 banner cleanly edge-to-edge */}
       <img
-        src="/elegant-thank-you.png"
-        alt="MBM Luxury Gift Arrangement"
-        className="hidden lg:block absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-0"
+        src="/cristmass%20header.png"
+        alt="MBM Luxury Christmas Gift Arrangement"
+        className="absolute inset-0 w-full h-full object-cover object-bottom lg:object-center pointer-events-none z-0"
         loading="eager"
       />
 
-      {/* Mobile Folded Satin Background (Matches other pages and sections) */}
-      <div
-        className="lg:hidden absolute inset-0 bg-cover bg-center pointer-events-none -z-10"
-        style={{ backgroundImage: "url('/global-satin-bg.png')" }}
-      />
+      {/* Compact Mobile-Only Top Hero Row (left headline + right signature accent, sits cleanly above the bouquet) */}
+      <div className="lg:hidden relative z-10 px-4 pt-3 pb-2 flex items-start justify-between gap-2">
+        <div className="flex flex-col items-start max-w-[66%]">
+          <div className="inline-flex items-center gap-1 bg-[#E6D5B8]/85 border border-[#D8C6A8] text-[#8E6E2F] text-[8.5px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1">
+            <Sparkles className="w-2.5 h-2.5 text-[#B8944A]" />
+            <span>{t('hero.badge')}</span>
+          </div>
+          <h1 className="font-podium font-black uppercase tracking-tight text-[1.15rem] sm:text-[1.5rem] leading-[1.05]">
+            <span className="block" style={{ color: '#7A5C1E', textShadow: '0 1px 6px rgba(255,255,255,0.75)' }}>
+              {t('hero.titleLine1')}
+            </span>
+            <span className="block" style={{ color: '#1A1008', textShadow: '0 1px 6px rgba(255,255,255,0.6)' }}>
+              {t('hero.titleLine2')} {t('hero.titleLine3')}
+            </span>
+          </h1>
+          <button
+            onClick={onExplorePackages}
+            className="mt-2 bg-gradient-to-r from-[#E6D5B8] via-[#F7F1E7] to-[#E6D5B8] text-[#241A15] border border-[#D8C6A8] px-3.5 py-1.5 text-[9.5px] tracking-wider uppercase inline-flex items-center gap-1 font-inter font-bold rounded-full shadow-sm cursor-pointer"
+          >
+            <span>{t('hero.exploreBtn')}</span>
+            <ArrowUpRight className="w-3 h-3 text-[#B8944A]" />
+          </button>
+        </div>
 
-      {/* Main Hero Container: Left Content & Right Promo Popup */}
-      <div className="w-full h-full px-5 sm:px-8 md:px-10 lg:px-14 xl:px-18 flex-1 flex flex-col lg:flex-row items-center justify-between z-10 py-8 lg:py-8 gap-4 lg:gap-6">
+        {/* Right-side mobile accent */}
+        <div className="flex flex-col items-end text-right pt-0.5 max-w-[32%]">
+          <div className="inline-flex items-center gap-1 bg-[#FBF8F2]/85 border border-[#D8C6A8] px-2 py-1 rounded-xl shadow-sm">
+            <Award className="w-3.5 h-3.5 text-[#B8944A] flex-shrink-0" />
+            <div className="text-[8px] leading-tight uppercase font-inter font-bold text-[#241A15]">
+              <div>{t('hero.topRated')}</div>
+              <div className="text-[#8E6E2F]">{t('hero.studio')}</div>
+            </div>
+          </div>
+          <p className="mt-1.5 font-handwriting text-[13px] sm:text-[15px] text-[#3A2A20] leading-tight">
+            Because she deserves the best ♡
+          </p>
+        </div>
+      </div>
+
+      {/* Desktop Hero Container */}
+      <div className="hidden lg:flex w-full h-full px-5 sm:px-8 md:px-10 lg:px-14 xl:px-18 flex-1 flex-row items-center justify-between z-10 py-6 pb-12 gap-6">
 
         {/* ========================================================================= */}
         {/* LEFT COLUMN: HERO HEADLINE, CTAS, STATS (Strictly confined to left silk)   */}
@@ -148,10 +181,48 @@ export const Hero: React.FC<HeroProps> = ({
         </div>
       </div>
 
-      {/* Hero Bottom Bar — desktop only on mobile to avoid gap */}
-      <div className="hidden lg:flex w-full px-5 sm:px-8 lg:px-14 py-2 z-10 items-center justify-between text-[8px] sm:text-[9px] text-[#756457]/80 font-inter tracking-widest uppercase border-t border-[#D8C6A8]/40 bg-white/30 backdrop-blur-[2px]">
-        <div>© MBM GIFTS</div>
-        <div>LUXURY COLLECTION</div>
+      {/* Smooth Symmetrical Arch Transition with Golden Glow into #fcead4 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
+      >
+        {/* Subtle warm fade so banner melts smoothly into the cream background */}
+        <div
+          className="w-full h-6 sm:h-12 lg:h-24"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgba(252, 234, 212, 0) 0%, rgba(252, 234, 212, 0.35) 60%, rgba(252, 234, 212, 0.85) 100%)',
+          }}
+        />
+        {/* Single wide, smooth, symmetrical arch with soft luxury golden shadow */}
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="block w-full h-4 sm:h-7 lg:h-12 -mt-3 sm:-mt-5 lg:-mt-10 translate-y-[1px] overflow-visible"
+          style={{
+            filter: 'drop-shadow(0 -8px 18px rgba(184, 148, 74, 0.32))',
+          }}
+        >
+          <defs>
+            <linearGradient id="heroArchGold" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(184, 148, 74, 0)" />
+              <stop offset="25%" stopColor="rgba(212, 175, 55, 0.35)" />
+              <stop offset="50%" stopColor="rgba(212, 175, 55, 0.55)" />
+              <stop offset="75%" stopColor="rgba(212, 175, 55, 0.35)" />
+              <stop offset="100%" stopColor="rgba(184, 148, 74, 0)" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,74 Q720,0 1440,74 L1440,80 L0,80 Z"
+            fill="#fcead4"
+          />
+          <path
+            d="M0,74 Q720,0 1440,74"
+            fill="none"
+            stroke="url(#heroArchGold)"
+            strokeWidth="1.5"
+          />
+        </svg>
       </div>
     </section>
   );

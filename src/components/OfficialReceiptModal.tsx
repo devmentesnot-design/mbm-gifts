@@ -66,9 +66,9 @@ export const OfficialReceiptModal: React.FC<OfficialReceiptModalProps> = ({
               {/* Logo with high-contrast luxury container so white/gold logo is crystal clear */}
               <div className="bg-[#241A15] p-2 rounded-xl border border-[#D8C6A8]/40 shadow-md flex items-center justify-center flex-shrink-0">
                 <img 
-                  src="/golden_logo.png" 
+                  src="/cristmass%20logo.png" 
                   alt="MBM Gifts Logo" 
-                  className="h-11 sm:h-13 w-auto object-contain brightness-200"
+                  className="h-11 sm:h-13 w-auto object-contain"
                 />
               </div>
               <div>

@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { CORE_CATEGORY_SEO, createSlug, resolveCategorySEO, resolveProductSEO, FAQItem } from '../utils/seoData';
 
 export interface GiftCategory {
   id: string;
@@ -8,6 +9,17 @@ export interface GiftCategory {
   image?: string;
   type?: 'package' | 'custom_item' | 'both';
   subcategories?: string[]; // Optional list of subcategory names (e.g. ['Muslim', 'Christian'])
+  // Dedicated SEO Architecture Fields
+  seoTitle?: string;
+  metaDescription?: string;
+  primaryKeyword?: string;
+  relatedKeywords?: string[];
+  h1Heading?: string;
+  seoDescription?: string;
+  bannerImage?: string;
+  imageAlt?: string;
+  faqs?: FAQItem[];
+  isIndexed?: boolean;
 }
 
 export interface GiftBoxStyle {
@@ -21,7 +33,71 @@ export interface GiftBoxStyle {
   description: string;
 }
 
-export const DEFAULT_CATEGORIES: GiftCategory[] = [];
+export const DEFAULT_CATEGORIES: GiftCategory[] = [
+  {
+    ...CORE_CATEGORY_SEO['birthday'],
+    id: 'cat-birthday',
+    description: 'Curated luxury birthday packages, celebration boxes, and surprises for him and her in Ethiopia.',
+    type: 'both',
+    subcategories: ['For Him', 'For Her', 'Luxury Sets'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['fathers-day'],
+    id: 'cat-fathers-day',
+    description: "Honor dad with executive leather hampers, personalized accessories, and luxury gift boxes in Addis Ababa.",
+    type: 'package',
+    subcategories: ['Executive', 'Watches & Wallets', 'Grooming'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['spiritual'],
+    id: 'cat-spiritual',
+    description: 'Sacred keepsakes, prayer sets, and faith-inspired gift boxes for Christian and Muslim traditions.',
+    type: 'both',
+    subcategories: ['Christian', 'Muslim'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['holiday'],
+    id: 'cat-holiday',
+    description: 'Festive seasonal gift hampers for Enkutatash, Genna Christmas, Fasika Easter, and Eid celebrations.',
+    type: 'both',
+    subcategories: ['Enkutatash', 'Genna Christmas', 'Fasika Easter', 'Eid'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['graduation'],
+    id: 'cat-graduation',
+    description: 'Commemorate university and high school graduation milestones with celebratory keepsake packages.',
+    type: 'package',
+    subcategories: ['Career Starter', 'Celebration Box'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['new-baby'],
+    id: 'cat-new-baby',
+    description: 'Sweet newborn welcome hampers, soft organic baby textiles, and new mother pampering boxes.',
+    type: 'both',
+    subcategories: ['Baby Boy', 'Baby Girl', 'New Mom Care'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['mothers-day'],
+    id: 'cat-mothers-day',
+    description: 'Show heartfelt gratitude to mothers with artisan chocolates, scented candles, and spa baskets.',
+    type: 'package',
+    subcategories: ['Spa & Relax', 'Chocolates & Scents'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['gifts-for-women'],
+    id: 'cat-womens-package',
+    description: 'Enchanting pamper boxes, delicate accessories, fragrances, and romantic gift hampers for her.',
+    type: 'both',
+    subcategories: ['Perfumes & Body', 'Jewelry & Watches', 'Romantic Box'],
+  },
+  {
+    ...CORE_CATEGORY_SEO['gifts-for-men'],
+    id: 'cat-mens-package',
+    description: 'Executive men accessories, fine leather goods, wristwatches, and luxury gift hampers for him.',
+    type: 'both',
+    subcategories: ['Leather Wallets', 'Watches', 'Executive Desk'],
+  }
+];
 
 export const DEFAULT_GIFT_BOXES: GiftBoxStyle[] = [];
 
@@ -92,6 +168,16 @@ export interface PreparedPackage {
   // Size options (e.g. S, M, L, XL for clothing)
   hasSizeOptions?: boolean;
   sizeOptions?: SizeOption[];               // Available sizes defined by admin
+  // SEO Architecture Fields
+  slug?: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  h1Heading?: string;
+  seoDescription?: string;
+  primaryKeyword?: string;
+  relatedKeywords?: string[];
+  imageAlt?: string;
+  isIndexed?: boolean;
 }
 
 export interface CustomBoxOption {
@@ -154,43 +240,56 @@ export const getStoredPackages = async (): Promise<PreparedPackage[]> => {
       return [];
     }
 
-    const mapped = data.map(item => ({
-      id: item.id,
-      name: item.name,
-      category: item.category,
-      price: item.price,
-      price_usd: item.price_usd ?? (item.price ? Math.round((item.price / 120) * 100) / 100 : undefined),
-      rating: item.rating || 5.0,
-      reviewsCount: item.reviews_count || 100,
-      badge: item.badge,
-      shortDesc: item.description || '',
-      image: item.image,
-      itemsIncluded: item.items_included || [],
-      itemsIncludedDetailed: item.items_included_detailed || [],
-      popularFor: item.popular_for || 'Gifting',
-      requiresCustomInput: item.requires_custom_input || false,
-      customInputType: item.custom_input_type || 'text',
-      customInputLabel: item.custom_input_label || '',
-      customizationSides: item.customization_sides || 'single',
-      frontCustomType: item.front_custom_type || item.custom_input_type || 'both',
-      frontCustomLabel: item.front_custom_label || item.custom_input_label || '',
-      backCustomType: item.back_custom_type || 'both',
-      backCustomLabel: item.back_custom_label || '',
-      backCustomOptional: item.back_custom_optional ?? true,
-      backCustomPrice: item.back_custom_price != null ? Number(item.back_custom_price) : undefined,
-      backCustomPriceUsd: item.back_custom_price_usd != null ? Number(item.back_custom_price_usd) : undefined,
-      hasCustomUnit: item.has_custom_unit || false,
-      customUnitName: item.custom_unit_name || 'kg',
-      customUnitMin: item.custom_unit_min != null ? Number(item.custom_unit_min) : 1,
-      customUnitStep: item.custom_unit_step != null ? Number(item.custom_unit_step) : 1,
-      customUnitMax: item.custom_unit_max != null ? Number(item.custom_unit_max) : 50,
-      customUnitPricePerUnit: item.custom_unit_price_per_unit != null ? Number(item.custom_unit_price_per_unit) : undefined,
-      customUnitPricePerUnitUsd: item.custom_unit_price_per_unit_usd != null ? Number(item.custom_unit_price_per_unit_usd) : undefined,
-      hasSizeOptions: item.has_size_options || false,
-      sizeOptions: Array.isArray(item.size_options)
-        ? item.size_options
-        : (typeof item.size_options === 'string' ? JSON.parse(item.size_options) : [])
-    }));
+    const mapped = data.map(item => {
+      const generatedSlug = item.slug || createSlug(item.name);
+      return {
+        id: item.id,
+        name: item.name,
+        slug: generatedSlug,
+        category: item.category,
+        price: item.price,
+        price_usd: item.price_usd ?? (item.price ? Math.round((item.price / 120) * 100) / 100 : undefined),
+        rating: item.rating || 5.0,
+        reviewsCount: item.reviews_count || 100,
+        badge: item.badge,
+        shortDesc: item.description || '',
+        image: item.image,
+        itemsIncluded: item.items_included || [],
+        itemsIncludedDetailed: item.items_included_detailed || [],
+        popularFor: item.popular_for || 'Gifting',
+        requiresCustomInput: item.requires_custom_input || false,
+        customInputType: item.custom_input_type || 'text',
+        customInputLabel: item.custom_input_label || '',
+        customizationSides: item.customization_sides || 'single',
+        frontCustomType: item.front_custom_type || item.custom_input_type || 'both',
+        frontCustomLabel: item.front_custom_label || item.custom_input_label || '',
+        backCustomType: item.back_custom_type || 'both',
+        backCustomLabel: item.back_custom_label || '',
+        backCustomOptional: item.back_custom_optional ?? true,
+        backCustomPrice: item.back_custom_price != null ? Number(item.back_custom_price) : undefined,
+        backCustomPriceUsd: item.back_custom_price_usd != null ? Number(item.back_custom_price_usd) : undefined,
+        hasCustomUnit: item.has_custom_unit || false,
+        customUnitName: item.custom_unit_name || 'kg',
+        customUnitMin: item.custom_unit_min != null ? Number(item.custom_unit_min) : 1,
+        customUnitStep: item.custom_unit_step != null ? Number(item.custom_unit_step) : 1,
+        customUnitMax: item.custom_unit_max != null ? Number(item.custom_unit_max) : 50,
+        customUnitPricePerUnit: item.custom_unit_price_per_unit != null ? Number(item.custom_unit_price_per_unit) : undefined,
+        customUnitPricePerUnitUsd: item.custom_unit_price_per_unit_usd != null ? Number(item.custom_unit_price_per_unit_usd) : undefined,
+        hasSizeOptions: item.has_size_options || false,
+        sizeOptions: Array.isArray(item.size_options)
+          ? item.size_options
+          : (typeof item.size_options === 'string' ? JSON.parse(item.size_options) : []),
+        // SEO Fields
+        seoTitle: item.seo_title || `${item.name} | Luxury Gift Box in Ethiopia | MBM Gifts`,
+        metaDescription: item.meta_description || (item.description ? `${item.name}: ${item.description}` : `Order ${item.name} at MBM Gifts with hand delivery in Addis Ababa, Ethiopia.`),
+        h1Heading: item.h1_heading || item.name,
+        seoDescription: item.seo_description || '',
+        primaryKeyword: item.primary_keyword || `${item.name} Ethiopia`,
+        relatedKeywords: Array.isArray(item.related_keywords) ? item.related_keywords : [],
+        imageAlt: item.image_alt || `${item.name} luxury gift package in Ethiopia`,
+        isIndexed: item.is_indexed !== undefined ? item.is_indexed : true
+      };
+    });
     
     console.log('✅ Loaded', mapped.length, 'packages from Supabase');
     return mapped;
@@ -208,7 +307,8 @@ export const saveStoredPackages = async (packages: PreparedPackage[]) => {
     return;
   }
 
-  const formatPkg = (p: PreparedPackage, includeExtra = true) => {
+  const formatPkg = (p: PreparedPackage, includeExtra = true, includeSeo = true) => {
+    const slug = p.slug || createSlug(p.name);
     const base: any = {
       id: p.id,
       name: p.name,
@@ -246,18 +346,29 @@ export const saveStoredPackages = async (packages: PreparedPackage[]) => {
       base.has_size_options = p.hasSizeOptions || false;
       base.size_options = p.sizeOptions || [];
     }
+    if (includeSeo) {
+      base.slug = slug;
+      base.seo_title = p.seoTitle || null;
+      base.meta_description = p.metaDescription || null;
+      base.h1_heading = p.h1Heading || null;
+      base.seo_description = p.seoDescription || null;
+      base.primary_keyword = p.primaryKeyword || null;
+      base.related_keywords = p.relatedKeywords || [];
+      base.image_alt = p.imageAlt || null;
+      base.is_indexed = p.isIndexed !== false;
+    }
     return base;
   };
 
   try {
-    const formatted = packages.map(p => formatPkg(p, true));
+    const formatted = packages.map(p => formatPkg(p, true, true));
     const { error } = await supabase.from('prepared_packages').upsert(formatted, { onConflict: 'id' });
     
     if (error) {
-      // If table doesn't have the new multi-side or size columns yet, retry with base columns
+      // If table doesn't have the new SEO or multi-side columns yet, retry with base columns
       if (error.message?.includes('column') || (error as any).code === '42703' || (error as any).code === 'PGRST204') {
-        console.warn('⚠️ Extra customization columns not found in database. Retrying without new columns. (Run SIZE_OPTIONS_MIGRATION.sql in Supabase)');
-        const fallbackFormatted = packages.map(p => formatPkg(p, false));
+        console.warn('⚠️ Some custom or SEO columns not found in database. Retrying with basic columns.');
+        const fallbackFormatted = packages.map(p => formatPkg(p, false, false));
         const { error: fallbackError } = await supabase.from('prepared_packages').upsert(fallbackFormatted, { onConflict: 'id' });
         if (fallbackError) throw fallbackError;
       } else {
@@ -785,23 +896,58 @@ export const getStoredCategories = async (): Promise<GiftCategory[]> => {
     
     if (error) {
       console.error('❌ Error fetching categories:', error);
-      return [];
+      return DEFAULT_CATEGORIES;
     }
     
     if (!data || data.length === 0) {
-      console.log('📦 No categories in database');
-      return [];
+      console.log('📦 No categories in database, using default categories');
+      return DEFAULT_CATEGORIES;
     }
 
-    const mapped = data.map(c => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug || c.name.toLowerCase().replace(/\s+/g, '-'),
-      description: c.description || '',
-      image: c.image,
-      type: c.type || 'both',
-      subcategories: Array.isArray(c.subcategories) ? c.subcategories : []
-    }));
+    const localOverrides = (() => {
+      try {
+        const raw = localStorage.getItem('mbm_seo_categories_override');
+        return raw ? (JSON.parse(raw) as GiftCategory[]) : [];
+      } catch {
+        return [];
+      }
+    })();
+
+    const mapped = data.map(c => {
+      const slug = c.slug || createSlug(c.name);
+      const fallbackSEO = resolveCategorySEO(slug, DEFAULT_CATEGORIES);
+      const localOverride = localOverrides.find(lo => lo.id === c.id || lo.name === c.name || lo.slug === slug);
+      const defaultCat = DEFAULT_CATEGORIES.find(
+        dc => dc.id === c.id || dc.name.toLowerCase().trim() === c.name.toLowerCase().trim() || dc.slug === slug
+      );
+
+      return {
+        id: c.id,
+        name: c.name,
+        slug: slug,
+        description: c.description || fallbackSEO.seoDescription || '',
+        image: c.image || c.banner_image,
+        type: c.type || defaultCat?.type || 'package',
+        subcategories: Array.isArray(c.subcategories) ? c.subcategories : [],
+        // SEO Fields with local/default fallbacks
+        seoTitle: c.seo_title || localOverride?.seoTitle || fallbackSEO.seoTitle,
+        metaDescription: c.meta_description || localOverride?.metaDescription || fallbackSEO.metaDescription,
+        primaryKeyword: c.primary_keyword || localOverride?.primaryKeyword || fallbackSEO.primaryKeyword,
+        relatedKeywords: (Array.isArray(c.related_keywords) && c.related_keywords.length > 0)
+          ? c.related_keywords
+          : (localOverride?.relatedKeywords || fallbackSEO.relatedKeywords),
+        h1Heading: c.h1_heading || localOverride?.h1Heading || fallbackSEO.h1Heading,
+        seoDescription: c.seo_description || localOverride?.seoDescription || fallbackSEO.seoDescription,
+        bannerImage: c.banner_image || c.image || localOverride?.bannerImage || fallbackSEO.bannerImage,
+        imageAlt: c.image_alt || localOverride?.imageAlt || fallbackSEO.imageAlt,
+        faqs: (Array.isArray(c.faqs) && c.faqs.length > 0)
+          ? c.faqs
+          : (localOverride?.faqs || fallbackSEO.faqs),
+        isIndexed: c.is_indexed !== undefined
+          ? c.is_indexed
+          : (localOverride?.isIndexed !== undefined ? localOverride.isIndexed : fallbackSEO.isIndexed)
+      };
+    });
     
     console.log('✅ Loaded', mapped.length, 'categories from Supabase');
     return mapped;
@@ -814,31 +960,63 @@ export const getStoredCategories = async (): Promise<GiftCategory[]> => {
 export const saveStoredCategories = async (categories: GiftCategory[]) => {
   console.log('💾 Saving', categories.length, 'categories to Supabase...');
   
-  if (!isSupabaseConfigured) {
-    console.error('❌ Supabase not configured!');
-    throw new Error('Supabase not configured - cannot save categories');
+  // Cache in localStorage to ensure changes persist regardless of DB schema state
+  try {
+    localStorage.setItem('mbm_seo_categories_override', JSON.stringify(categories));
+  } catch (e) {
+    console.warn('Could not cache categories override in localStorage', e);
   }
 
+  if (!isSupabaseConfigured) {
+    console.error('❌ Supabase not configured!');
+    return;
+  }
+
+  const fullPayload = categories.map(c => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug || createSlug(c.name),
+    description: c.description,
+    image: c.image ?? null,
+    type: c.type ?? 'both',
+    subcategories: c.subcategories ?? [],
+    seo_title: c.seoTitle ?? null,
+    meta_description: c.metaDescription ?? null,
+    primary_keyword: c.primaryKeyword ?? null,
+    related_keywords: c.relatedKeywords ?? [],
+    h1_heading: c.h1Heading ?? null,
+    seo_description: c.seoDescription ?? null,
+    banner_image: c.bannerImage ?? null,
+    image_alt: c.imageAlt ?? null,
+    faqs: c.faqs ?? [],
+    is_indexed: c.isIndexed !== false
+  }));
+
   try {
-    const payload = categories.map(c => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-      description: c.description,
-      image: c.image ?? null,
-      type: c.type ?? 'both',
-      subcategories: c.subcategories ?? []
-    }));
-    const { error } = await supabase.from('categories').upsert(payload, { onConflict: 'id' });
+    const { error } = await supabase.from('categories').upsert(fullPayload, { onConflict: 'id' });
     
     if (error) {
-      console.error('❌ Supabase save error:', error);
-      throw error;
+      if (error.message?.includes('column') || (error as any).code === '42703' || (error as any).code === 'PGRST204') {
+        console.warn('⚠️ Extra SEO columns not found in database categories table. Saving base columns. (Run SEO_COLUMNS_MIGRATION.sql in Supabase)');
+        const basePayload = categories.map(c => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug || createSlug(c.name),
+          description: c.description,
+          image: c.image ?? null,
+          type: c.type ?? 'both',
+          subcategories: c.subcategories ?? []
+        }));
+        const { error: baseError } = await supabase.from('categories').upsert(basePayload, { onConflict: 'id' });
+        if (baseError) throw baseError;
+      } else {
+        throw error;
+      }
     }
     
     console.log('✅ Saved', categories.length, 'categories to Supabase successfully');
   } catch (err) {
-    console.error('❌ Failed to save to Supabase:', err);
+    console.error('❌ Failed to save categories to Supabase:', err);
     throw err;
   }
 };

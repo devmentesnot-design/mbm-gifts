@@ -20,13 +20,17 @@ import {
   FileText,
   Upload,
   Loader2,
-  PenTool
+  PenTool,
+  Gift,
+  Wand2
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useMarket } from '../context/MarketContext';
 import { formatPrice } from '../utils/currency';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import { MultiSideCustomizationSection } from './MultiSideCustomizationSection';
+import { CategorySeoSection } from './CategorySeoSection';
+import { resolveCategorySEO } from '../utils/seoData';
 
 interface GiftShopBodyProps {
   packages?: PreparedPackage[];
@@ -362,9 +366,49 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
   // Full GiftCategory objects for currently relevant categories (for subcategory data)
   const dynamicCategoryObjects = useMemo(() => {
     if (!categories || categories.length === 0) return [];
-    const allowedType = mode === 'pkg' ? ['package', 'both'] : ['custom_item', 'both'];
-    return categories.filter(c => allowedType.includes(c.type || 'both'));
-  }, [mode, categories]);
+
+    if (mode === 'pkg') {
+      const pkgCats = categories.filter(c => !c.type || c.type === 'package' || c.type === 'both');
+      return pkgCats.map(cat => {
+        const catNameLower = cat.name.toLowerCase().trim();
+        const subSet = new Set<string>();
+
+        // 1. Subcategories explicitly stored in DB on this category
+        if (Array.isArray(cat.subcategories)) {
+          cat.subcategories.forEach(s => {
+            if (s && typeof s === 'string' && s.trim()) {
+              subSet.add(s.trim());
+            }
+          });
+        }
+
+        // 2. Subcategories found in actual packages (e.g. "spritual > christian")
+        packages.forEach(p => {
+          if (!p.category) return;
+          p.category.split(',').forEach(pc => {
+            const trimmed = pc.trim();
+            const lower = trimmed.toLowerCase();
+            if (lower.startsWith(catNameLower + ' > ')) {
+              const sub = trimmed.slice(catNameLower.length + 3).trim();
+              if (sub) {
+                const exists = Array.from(subSet).some(existing => existing.toLowerCase() === sub.toLowerCase());
+                if (!exists) subSet.add(sub);
+              }
+            }
+          });
+        });
+
+        if (subSet.size > 0) {
+          const subs = Array.from(subSet).map(s => s.charAt(0).toUpperCase() + s.slice(1));
+          return { ...cat, subcategories: subs };
+        }
+        return { ...cat, subcategories: [] };
+      });
+    } else {
+      // Build Your Own: use DB custom_item/both categories with their DB subcategories
+      return categories.filter(c => c.type === 'custom_item' || c.type === 'both');
+    }
+  }, [mode, categories, packages]);
 
   // Handle outside click for sort menu
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -428,6 +472,9 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
 
     return false;
   };
+
+  // Resolved SEO metadata for the currently active category
+  const currentSeo = useMemo(() => resolveCategorySEO(activeCategory, categories), [activeCategory, categories]);
 
   // Filtered & Sorted Packages with Smart Keyword / Multi-Word Matching
   const filteredPackages = useMemo(() => {
@@ -1013,44 +1060,118 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
   };
 
   return (
-    <section id="packages" className="w-full px-2 sm:px-6 md:px-10 lg:px-16 py-10 sm:py-16 lg:py-24 bg-transparent border-t border-b border-[#D8C6A8]/40 relative">
+    <>
+      <section id="packages" className="w-full px-3 sm:px-6 md:px-10 lg:px-16 pt-6 sm:pt-10 lg:pt-14 pb-10 sm:pb-16 lg:pb-24 bg-transparent relative">
       <div className="max-w-[1400px] mx-auto">
         
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4">
-          <div>
-            <span className="text-[#8E6E2F] text-xs font-inter tracking-[0.25em] uppercase font-bold mb-2 block">
+        {/* Centered Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-9">
+          <div className="flex items-center justify-center gap-3 mb-2.5">
+            <span className="h-[1px] w-8 sm:w-16 bg-gradient-to-r from-transparent to-[#8E6E2F]/55" />
+            <span className="text-[#6E5019] text-[10px] sm:text-xs font-inter tracking-[0.25em] uppercase font-bold">
               {t('shop.simple')}
             </span>
-            <h2 className="font-podium text-2xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-[#241A15]">
-              {t('shop.heading')}
-            </h2>
-            <p className="text-[#756457] text-xs sm:text-sm max-w-md mt-2 sm:mt-3 font-inter">
-              {t('shop.subheading')}
-            </p>
+            <span className="h-[1px] w-8 sm:w-16 bg-gradient-to-l from-transparent to-[#8E6E2F]/55" />
           </div>
+          <h2 className="font-podium text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold uppercase tracking-tight text-[#241A15] leading-tight">
+            {t('shop.heading')}
+          </h2>
+          <p className="text-[#4A382B] text-xs sm:text-sm max-w-lg mx-auto mt-2.5 font-inter font-medium leading-relaxed">
+            {t('shop.subheading')}
+          </p>
         </div>
 
-        {/* Mode Toggle & Search Toolbar */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-          {/* Mode Toggle */}
-          <div className="inline-flex bg-[#FBF8F2] border border-[#D8C6A8] rounded-full p-1 gap-1 shadow-sm backdrop-blur-sm w-fit self-start">
-            <button 
-              onClick={() => { setMode('pkg'); setActiveCategory('All'); }}
-              className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-extrabold font-inter uppercase tracking-wider transition-all cursor-pointer ${mode === 'pkg' ? 'bg-[#241A15] text-[#FBF8F2] shadow-sm' : 'text-[#756457] hover:text-[#241A15]'}`}
-            >
-              {t('shop.modePkg')}
-            </button>
-            <button 
-              onClick={() => { setMode('build'); setActiveCategory('All'); }}
-              className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[11px] sm:text-xs font-extrabold font-inter uppercase tracking-wider transition-all cursor-pointer ${mode === 'build' ? 'bg-[#241A15] text-[#FBF8F2] shadow-sm' : 'text-[#756457] hover:text-[#241A15]'}`}
-            >
-              {t('shop.modeBuild')}
-            </button>
+        {/* Mode Toggle (Centered on Desktop) & Search Toolbar (Right-Aligned on Desktop) */}
+        <div className="flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr] items-center gap-5 lg:gap-6 mb-5 sm:mb-7">
+          {/* Left spacer to keep selection controls centered on desktop */}
+          <div className="hidden lg:block" aria-hidden="true" />
+
+          {/* Selection Controls + Visual Hint */}
+          <div className="relative flex flex-col items-center w-full sm:w-auto">
+            <div className="relative inline-flex items-center bg-[#FBF8F2]/95 border border-[#D8C6A8] rounded-full p-1.5 gap-1.5 shadow-[0_6px_22px_-4px_rgba(58,42,32,0.12)] backdrop-blur-sm max-w-full">
+              {/* Ready-Made Packages */}
+              <button
+                onClick={() => { setMode('pkg'); setActiveCategory('All'); }}
+                className={`px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold font-inter uppercase tracking-wider transition-all duration-300 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                  mode === 'pkg'
+                    ? 'bg-[#241A15] text-[#FBF8F2] shadow-md'
+                    : 'bg-[#FFF9F0] text-[#241A15] hover:bg-white border border-[#D8C6A8]/70 shadow-xs'
+                }`}
+              >
+                <Gift className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${mode === 'pkg' ? 'text-[#E6D5B8]' : 'text-[#8E6E2F]'}`} />
+                <span>{t('shop.modePkg')}</span>
+              </button>
+
+              {/* Build Your Own — Highlighted & Discoverable */}
+              <div className="relative flex items-center">
+                <button
+                  onClick={() => { setMode('build'); setActiveCategory('All'); }}
+                  className={`relative px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs font-extrabold font-inter uppercase tracking-wider transition-all duration-300 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                    mode === 'build'
+                      ? 'bg-[#241A15] text-[#FBF8F2] shadow-md'
+                      : 'bg-[#FFFDF9] text-[#241A15] hover:bg-white border border-[#D4AF37]/60 shadow-[0_0_18px_rgba(184,148,74,0.28)] hover:shadow-[0_0_22px_rgba(184,148,74,0.42)] hover:-translate-y-0.5'
+                  }`}
+                >
+                  <Wand2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 transition-transform duration-300 ${mode === 'build' ? 'text-[#E6D5B8]' : 'text-[#9A7121]'}`} />
+                  <span>{t('shop.modeBuild')}</span>
+                </button>
+
+                {/* Subtle golden burst accent rays when Build Your Own is inactive */}
+                {mode !== 'build' && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 28 28"
+                    className="hidden sm:block absolute -top-2.5 -right-2.5 w-6 h-6 text-[#D4AF37] pointer-events-none animate-pulse"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M8 6L5 2" />
+                    <path d="M15 9L19 5" />
+                    <path d="M18 16L24 15" />
+                  </svg>
+                )}
+              </div>
+            </div>
+
+            {/* Tasteful Visual Hint pointing directly to "Build Your Own" */}
+            {mode !== 'build' && (
+              <div className="mt-2 sm:mt-2.5 flex items-center justify-end w-full pr-6 sm:pr-10 pointer-events-auto">
+                <div className="inline-flex items-center gap-1.5">
+                  {/* Speech bubble hint */}
+                  <button
+                    type="button"
+                    onClick={() => { setMode('build'); setActiveCategory('All'); }}
+                    className="group/hint inline-flex items-center gap-1.5 bg-[#F7E0C0] hover:bg-[#F3D5AB] border border-[#D8B98B] text-[#3A2A20] rounded-2xl px-3 py-1 sm:px-3.5 sm:py-1.5 shadow-sm -rotate-1 hover:rotate-0 transition-all cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3 text-[#9A7121] animate-pulse flex-shrink-0" />
+                    <span className="font-handwriting text-[13px] sm:text-[15px] font-semibold leading-none tracking-normal whitespace-nowrap">
+                      Create your perfect gift! ♡
+                    </span>
+                  </button>
+
+                  {/* Curved arrow pointing straight up into Build Your Own button */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 28"
+                    className="w-5 h-6 text-[#3A2A20] flex-shrink-0 -mt-2"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M8 25 C12 18, 13 11, 12 4" />
+                    <path d="M6 10 L12 3 L18 10" />
+                  </svg>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full lg:max-w-md">
+          {/* Search Input (Right-Aligned on Desktop, Full Width on Mobile/Tablet) */}
+          <div className="relative w-full max-w-md lg:max-w-[260px] xl:max-w-[300px] lg:justify-self-end lg:self-start lg:mt-1">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#B8944A]" />
             <input
               type="text"
@@ -1069,6 +1190,13 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
               </button>
             )}
           </div>
+        </div>
+
+        {/* Subtle Centered Gold Divider with Gift Icon */}
+        <div className="flex items-center justify-center gap-3 mb-6 sm:mb-8" aria-hidden="true">
+          <span className="h-[1px] w-16 sm:w-28 bg-gradient-to-r from-transparent to-[#B8944A]/45" />
+          <Gift className="w-4 h-4 text-[#9A7121]/80" />
+          <span className="h-[1px] w-16 sm:w-28 bg-gradient-to-l from-transparent to-[#B8944A]/45" />
         </div>
 
         {/* Mobile: Vertical Category Menu (Matches PC Sidebar) */}
@@ -1097,9 +1225,9 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             <div className="mt-3 pt-3 border-t border-[#D8C6A8]/40 flex flex-col gap-1.5 max-h-[60vh] overflow-y-auto pr-1">
               {dynamicCategories.map((cat) => {
                 const catObj = dynamicCategoryObjects.find((c) => c.name === cat);
-                const hasSubs = catObj && catObj.subcategories && catObj.subcategories.length > 0;
-                const isExpanded = expandedShopCategories.has(cat);
-                const isCatActive = activeCategory === cat;
+                const hasSubs = Boolean(catObj && catObj.subcategories && catObj.subcategories.length > 0);
+                const isExpanded = expandedShopCategories.has(cat) || activeCategory.toLowerCase().startsWith(cat.toLowerCase().trim() + ' > ');
+                const isCatActive = activeCategory === cat || activeCategory.toLowerCase().trim() === cat.toLowerCase().trim();
                 return (
                   <div key={cat}>
                     <button
@@ -1130,8 +1258,8 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     {hasSubs && isExpanded && (
                       <div className="ml-3 mt-1.5 flex flex-col gap-1 border-l-2 border-[#D8C6A8] pl-2.5">
                         {catObj!.subcategories!.map((sub) => {
-                          const compoundKey = `${cat} > ${sub}`;
-                          const isSubActive = activeCategory === compoundKey;
+                          const compoundKey = `${cat.trim()} > ${sub.trim()}`;
+                          const isSubActive = activeCategory.toLowerCase().trim() === compoundKey.toLowerCase().trim();
                           return (
                             <button
                               key={sub}
@@ -1194,8 +1322,9 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             >
               {dynamicCategories.map(cat => {
                 const catObj = dynamicCategoryObjects.find(c => c.name === cat);
-                const hasSubs = catObj && catObj.subcategories && catObj.subcategories.length > 0;
-                const isExpanded = expandedShopCategories.has(cat);
+                const hasSubs = Boolean(catObj && catObj.subcategories && catObj.subcategories.length > 0);
+                const isExpanded = expandedShopCategories.has(cat) || activeCategory.toLowerCase().startsWith(cat.toLowerCase().trim() + ' > ');
+                const isCatActive = activeCategory === cat || activeCategory.toLowerCase().trim() === cat.toLowerCase().trim();
                 return (
                   <div key={cat}>
                     <button
@@ -1210,7 +1339,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                         }
                       }}
                       className={`w-full text-left px-3 py-2 text-[10px] font-bold font-inter uppercase tracking-wider rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-1 ${
-                        activeCategory === cat
+                        isCatActive
                         ? 'bg-[#241A15] border-[#241A15] text-[#FBF8F2] font-black shadow-sm'
                         : 'bg-[#F7F1E7]/80 border-[#D8C6A8]/40 text-[#3A2A20] hover:border-[#B8944A]/50 hover:bg-[#E6D5B8]/40'
                       }`}
@@ -1224,13 +1353,14 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     {hasSubs && isExpanded && (
                       <div className="ml-2 mt-0.5 flex flex-col gap-0.5 border-l border-[#D8C6A8] pl-2">
                         {catObj!.subcategories!.map(sub => {
-                          const compoundKey = `${cat} > ${sub}`;
+                          const compoundKey = `${cat.trim()} > ${sub.trim()}`;
+                          const isSubActive = activeCategory.toLowerCase().trim() === compoundKey.toLowerCase().trim();
                           return (
                             <button
                               key={sub}
                               onClick={() => setActiveCategory(compoundKey)}
                               className={`w-full text-left px-2.5 py-1.5 text-[9px] font-bold font-inter uppercase tracking-wider rounded-md border transition-all cursor-pointer truncate ${
-                                activeCategory === compoundKey
+                                isSubActive
                                 ? 'bg-[#E6D5B8] border-[#D8C6A8] text-[#241A15] font-black shadow-sm'
                                 : 'bg-[#FBF8F2] border-[#D8C6A8]/30 text-[#756457] hover:text-[#241A15] hover:bg-[#E6D5B8]/20'
                               }`}
@@ -2046,5 +2176,37 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
         </div>
       </div>
     </section>
+      {/* SEO content — below product grid for Google, subtle for users */}
+      <CategorySeoSection
+        seoData={currentSeo}
+        onNavigateCategory={(slug: string) => {
+          if (slug === 'gifts' || slug === 'all') {
+            setActiveCategory('All');
+          } else {
+            const matched = categories.find(
+              c => c.slug?.toLowerCase() === slug.toLowerCase() || c.name.toLowerCase().trim() === slug.replace(/-/g, ' ').toLowerCase()
+            );
+            if (matched) {
+              setActiveCategory(matched.name);
+            } else {
+              const fallbackMap: Record<string, string> = {
+                'birthday-gifts': 'Birthday',
+                'fathers-day-gifts': "Father's Day",
+                'mothers-day-gifts': "Mother's Day",
+                'graduation-gifts': 'Graduation',
+                'new-baby-gifts': 'New baby',
+                'spiritual-gifts': 'spritual',
+                'holiday-gifts': 'Holiday',
+                'gifts-for-women': "Women's Package",
+                'gifts-for-men': "Men's Package",
+              };
+              setActiveCategory(fallbackMap[slug] || 'All');
+            }
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    </>
   );
 };
+

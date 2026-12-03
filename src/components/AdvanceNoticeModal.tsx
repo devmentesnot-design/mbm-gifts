@@ -45,7 +45,7 @@ export const AdvanceNoticeModal: React.FC = () => {
             </p>
             <p>
               Please note: orders require at least{' '}
-              <strong className="text-[#3A2A20]">2 days advance notice</strong> (today and tomorrow are not available). ❤️
+              <strong className="text-[#3A2A20]">3 days advance notice</strong> (today, tomorrow, and the day after are not available). ❤️
             </p>
             <p className="italic text-xs mt-4 opacity-80">
               *Order early when you can, and we'll take care of the rest.

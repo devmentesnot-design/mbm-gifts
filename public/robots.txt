@@ -1,16 +1,18 @@
-# Robots.txt for MBM Luxury Gifts
-# Allow all search engines to crawl the site
+# Robots.txt for MBM Luxury Gifts Ethiopia
+# https://www.mbmgifts.app
 
 User-agent: *
 Allow: /
+Allow: /gifts
+Allow: /products/
+Allow: /*-gifts
+Allow: /gifts-for-*
+Allow: /about
+Allow: /how-to-order
 
-# Sitemap location
-Sitemap: https://www.mbmgifts.app/sitemap.xml
-
-# Disallow sensitive areas (if any)
+# Admin & Private Paths
+Disallow: /admin
 Disallow: /api/
-Disallow: /admin/
 Disallow: /.env
 
-# Crawl delay (optional, helps with server load)
-Crawl-delay: 1
+Sitemap: https://www.mbmgifts.app/sitemap.xml
