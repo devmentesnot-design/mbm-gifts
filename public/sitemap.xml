@@ -6,7 +6,7 @@
   <!-- Homepage -->
   <url>
     <loc>https://www.mbmgifts.app/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -14,7 +14,7 @@
   <!-- All Gifts Collection Page -->
   <url>
     <loc>https://www.mbmgifts.app/gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
@@ -22,55 +22,55 @@
   <!-- Dedicated Category Landing Pages -->
   <url>
     <loc>https://www.mbmgifts.app/birthday-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/fathers-day-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/spiritual-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/holiday-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/graduation-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/new-baby-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/mothers-day-gifts</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/gifts-for-women</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/gifts-for-men</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
@@ -78,25 +78,25 @@
   <!-- Featured Product Pages -->
   <url>
     <loc>https://www.mbmgifts.app/products/the-gentleman</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/products/the-executive-dad</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/products/royal-birthday-package</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/products/the-king-box</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -104,13 +104,13 @@
   <!-- Informational Pages -->
   <url>
     <loc>https://www.mbmgifts.app/about</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.mbmgifts.app/how-to-order</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

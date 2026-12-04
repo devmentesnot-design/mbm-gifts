@@ -5,13 +5,20 @@ User-agent: *
 Allow: /
 Allow: /gifts
 Allow: /products/
+Allow: /package/
 Allow: /*-gifts
 Allow: /gifts-for-*
 Allow: /about
 Allow: /how-to-order
 
-# Admin & Private Paths
+# Admin, Account & Transactional Paths (save crawl budget)
 Disallow: /admin
+Disallow: /login
+Disallow: /cart
+Disallow: /checkout
+Disallow: /profile
+Disallow: /my-orders
+Disallow: /orders
 Disallow: /api/
 Disallow: /.env
 
