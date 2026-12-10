@@ -59,19 +59,22 @@ export const CORE_CATEGORY_SEO: Record<string, CategorySEOMetadata> = {
   'all': {
     slug: 'gifts',
     name: 'All Gifts',
-    seoTitle: 'Luxury Gift Boxes & Curated Gift Packages in Ethiopia | MBM Gifts',
-    metaDescription: 'Discover luxury gift boxes, handcrafted surprise packages, and personalized gift hampers in Ethiopia. Premium gifts for all occasions with delivery across Addis Ababa.',
+    seoTitle: 'MBM Gifts: Luxury Gift Boxes & Curated Gift Packages in Ethiopia',
+    metaDescription: 'Shop Christmas (ገና), holiday, birthday, anniversary, and luxury gift boxes in Ethiopia. Handcrafted surprise hampers & custom gift packages with delivery in Addis Ababa.',
     h1Heading: 'Luxury Curated Gift Packages & Surprise Gift Boxes in Ethiopia',
     primaryKeyword: 'Gift shop Ethiopia',
     relatedKeywords: [
+      'Christmas gifts Ethiopia',
+      'Genna gifts Addis Ababa',
       'Luxury gifts Ethiopia',
       'Online gift shop Addis Ababa',
       'Gift delivery Addis Ababa',
+      'Birthday gifts Ethiopia',
       'Custom gift hampers Ethiopia',
       'Send gifts to Ethiopia',
       'Premium gift boxes Addis Ababa'
     ],
-    seoDescription: 'Welcome to MBM Gifts, Ethiopia’s premier online luxury gifting destination. We curate memorable gift packages, bespoke hampers, and personalized keepsake boxes designed to celebrate life’s most precious moments. Whether you are shopping locally in Addis Ababa or sending heartfelt surprises from the diaspora abroad, our hand-assembled gift boxes blend artisanal chocolates, designer accessories, custom-engraved keepsakes, and scented candles. Every package is sealed with elegant satin ribbons and includes a handwritten calligraphy greeting card, guaranteeing a breathtaking unboxing experience.',
+    seoDescription: 'Welcome to MBM Gifts, Ethiopia’s premier online luxury gifting destination for Christmas (ገና), Holidays, New Year, Birthdays, Anniversaries, Graduations, Mother’s Day, Father’s Day, and Corporate gifting. Whether you are shopping locally in Addis Ababa or sending heartfelt surprises from the diaspora abroad, our hand-assembled gift boxes blend artisanal chocolates, designer accessories, custom-engraved keepsakes, and scented candles. Every package is sealed with elegant satin ribbons and includes a handwritten calligraphy greeting card, guaranteeing a breathtaking unboxing experience.',
     imageAlt: 'MBM Gifts luxury curated gift boxes and hampers in Addis Ababa, Ethiopia',
     faqs: [
       {
@@ -430,6 +433,11 @@ export const CATEGORY_ALIAS_MAP: Record<string, string> = {
   'spiritual': 'spiritual',
   'holiday-gifts': 'holiday',
   'holiday': 'holiday',
+  'christmas-gifts': 'holiday',
+  'christmas-gift': 'holiday',
+  'christmas': 'holiday',
+  'genna-gifts': 'holiday',
+  'genna-gift': 'holiday',
   'gifts-for-women': 'gifts-for-women',
   'womens-package': 'gifts-for-women',
   'womens-gifts': 'gifts-for-women',

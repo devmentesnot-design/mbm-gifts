@@ -30,7 +30,7 @@ import { formatPrice } from '../utils/currency';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import { MultiSideCustomizationSection } from './MultiSideCustomizationSection';
 import { CategorySeoSection } from './CategorySeoSection';
-import { resolveCategorySEO } from '../utils/seoData';
+import { resolveCategorySEO, createSlug } from '../utils/seoData';
 
 interface GiftShopBodyProps {
   packages?: PreparedPackage[];
@@ -87,6 +87,40 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
   const { t, lang } = useLanguage();
   const { buyerMarket, currency } = useMarket();
   const [mode, setMode] = useState<'pkg' | 'build'>('pkg');
+
+  const selectCategoryWithRoute = (categoryKey: string) => {
+    setActiveCategory(categoryKey);
+    if (typeof window === 'undefined') return;
+
+    let targetPath = '/';
+    if (categoryKey && categoryKey !== 'All') {
+      if (categoryKey.includes(' > ')) {
+        const [parentName, subName] = categoryKey.split(' > ').map((s) => s.trim());
+        const parentObj = categories.find(
+          (c) => c.name.toLowerCase().trim() === parentName.toLowerCase()
+        );
+        const parentSlug =
+          parentObj?.slug ||
+          resolveCategorySEO(parentName, categories).slug ||
+          createSlug(parentName);
+        targetPath = `/${parentSlug}/${createSlug(subName)}`;
+      } else {
+        const catObj = categories.find(
+          (c) => c.name.toLowerCase().trim() === categoryKey.toLowerCase().trim()
+        );
+        const slug =
+          catObj?.slug ||
+          resolveCategorySEO(categoryKey, categories).slug ||
+          createSlug(categoryKey);
+        targetPath = slug === 'gifts' ? '/' : `/${slug}`;
+      }
+    }
+
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
 
   const getCategoryLabel = (cat: string) => {
     if (cat === 'All') return t('shop.all');
@@ -787,7 +821,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             {/* See all button at bottom of card — shown when in 'All' browse */}
             {activeCategory === 'All' && routeCategory && (
               <button
-                onClick={(e) => { e.stopPropagation(); setActiveCategory(routeCategory); }}
+                onClick={(e) => { e.stopPropagation(); selectCategoryWithRoute(routeCategory); }}
                 className="group/sa mt-2 sm:mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-[10px] sm:text-xs text-[#8E6E2F] hover:text-[#241A15] font-inter font-bold uppercase tracking-wider rounded-xl transition-all duration-200 cursor-pointer bg-gradient-to-r from-[#FAF6EE] via-[#F3EAD8] to-[#FAF6EE] hover:from-[#F3EAD8] hover:to-[#EADEC6] border border-[#D8C6A8]/70 hover:border-[#B8944A] shadow-2xs hover:shadow-xs"
               >
                 <span>See all {routeCategory}</span>
@@ -974,7 +1008,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
           {/* See all button at bottom of card — shown when in 'All' browse */}
           {activeCategory === 'All' && routeCategory && (
             <button
-              onClick={(e) => { e.stopPropagation(); setActiveCategory(routeCategory); }}
+              onClick={(e) => { e.stopPropagation(); selectCategoryWithRoute(routeCategory); }}
               className="group/sa mt-2 sm:mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-[10px] sm:text-xs text-[#8E6E2F] hover:text-[#241A15] font-inter font-bold uppercase tracking-wider rounded-xl transition-all duration-200 cursor-pointer bg-gradient-to-r from-[#FAF6EE] via-[#F3EAD8] to-[#FAF6EE] hover:from-[#F3EAD8] hover:to-[#EADEC6] border border-[#D8C6A8]/70 hover:border-[#B8944A] shadow-2xs hover:shadow-xs"
             >
               <span>See all {routeCategory}</span>
@@ -1232,7 +1266,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                   <div key={cat}>
                     <button
                       onClick={() => {
-                        setActiveCategory(cat);
+                        selectCategoryWithRoute(cat);
                         if (hasSubs) {
                           setExpandedShopCategories((prev) => {
                             const next = new Set(prev);
@@ -1263,7 +1297,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                           return (
                             <button
                               key={sub}
-                              onClick={() => setActiveCategory(compoundKey)}
+                              onClick={() => selectCategoryWithRoute(compoundKey)}
                               className={`w-full text-left px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
                                 isSubActive
                                   ? 'bg-[#E6D5B8] border-[#D8C6A8] text-[#241A15] font-black shadow-sm'
@@ -1329,7 +1363,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                   <div key={cat}>
                     <button
                       onClick={() => {
-                        setActiveCategory(cat);
+                        selectCategoryWithRoute(cat);
                         if (hasSubs) {
                           setExpandedShopCategories(prev => {
                             const next = new Set(prev);
@@ -1358,7 +1392,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                           return (
                             <button
                               key={sub}
-                              onClick={() => setActiveCategory(compoundKey)}
+                              onClick={() => selectCategoryWithRoute(compoundKey)}
                               className={`w-full text-left px-2.5 py-1.5 text-[9px] font-bold font-inter uppercase tracking-wider rounded-md border transition-all cursor-pointer truncate ${
                                 isSubActive
                                 ? 'bg-[#E6D5B8] border-[#D8C6A8] text-[#241A15] font-black shadow-sm'
