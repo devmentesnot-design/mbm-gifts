@@ -5,6 +5,7 @@ import { Order, OrderStatus, PaymentStatus } from '../types/cart';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import { formatPrice } from '../utils/currency';
 import { DatabaseDebug } from './DatabaseDebug';
+import { DiscountManager } from './DiscountManager';
 import {
   X,
   Package,
@@ -51,6 +52,7 @@ import {
   User,
   RefreshCw,
   Calendar,
+  Percent,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -71,6 +73,7 @@ interface AdminDashboardProps {
   onDeleteGiftBox?: (id: string) => void;
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
   onCreateOrder?: (order: Order) => void;
+  onProductsPriceAdjusted?: (pkgs: PreparedPackage[], items: CustomBoxOption[]) => void;
   session?: any; // Add session prop for debug component
 }
 
@@ -92,9 +95,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onDeleteGiftBox,
   onUpdateOrderStatus,
   onCreateOrder,
+  onProductsPriceAdjusted,
   session,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'payments' | 'packages' | 'customItems' | 'categories' | 'giftBoxes' | 'customers'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'payments' | 'packages' | 'customItems' | 'categories' | 'giftBoxes' | 'discounts' | 'customers'>('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -1475,6 +1479,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     (o) => o.paymentStatus === 'UNDER_REVIEW' || o.paymentStatus === 'PAYMENT_SUBMITTED'
   ).length;
 
+  const activeDiscountsCount =
+    packages.filter((p) => p.originalPrice != null && p.originalPrice > p.price).length +
+    customItems.filter((i) => i.originalPrice != null && i.originalPrice > i.price).length;
+
   const navItems = [
     { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
     {
@@ -1492,6 +1500,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'packages', label: `Ready-made Packages (${packages.length})`, icon: Package },
     { id: 'customItems', label: `Single Items (${customItems.length})`, icon: Gift },
     { id: 'categories', label: `Categories (${categoriesList.length})`, icon: FolderTree },
+    {
+      id: 'discounts',
+      label: 'Discounts & Pricing',
+      icon: Percent,
+      badge: activeDiscountsCount > 0 ? `${activeDiscountsCount} Live` : null,
+    },
     { id: 'giftBoxes', label: `Gift Box Styles (${giftBoxesList.length})`, icon: Box },
     { id: 'customers', label: `Customer Directory (${customersList.length})`, icon: Users },
   ];
@@ -2625,7 +2639,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="pt-4 mt-4 border-t border-[#D8C6A8]/40">
                           <div className="flex items-center justify-between">
                             <div className="flex flex-col gap-0.5">
-                              <span className="font-bold text-[#8E6E2F] text-lg">{pkg.price.toLocaleString()} ብር</span>
+                              {pkg.originalPrice != null && pkg.originalPrice > pkg.price ? (
+                                <>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs text-[#241A15]/50 line-through font-semibold">
+                                      {pkg.originalPrice.toLocaleString()} ብር
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                                      {pkg.discountLabel || `-${Math.round(((pkg.originalPrice - pkg.price) / pkg.originalPrice) * 100)}%`}
+                                    </span>
+                                  </div>
+                                  <span className="font-bold text-emerald-700 text-lg">{pkg.price.toLocaleString()} ብር</span>
+                                </>
+                              ) : (
+                                <span className="font-bold text-[#8E6E2F] text-lg">{pkg.price.toLocaleString()} ብር</span>
+                              )}
                               {pkg.price_usd && pkg.price_usd > 0 && (
                                 <span className="text-[#241A15]/50 text-xs">USD ${pkg.price_usd.toFixed(2)}</span>
                               )}
@@ -3042,7 +3070,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   <div className="pt-4 mt-4 border-t border-[#D8C6A8]/40">
                                     <div className="flex items-center justify-between">
                                       <div className="flex flex-col gap-0.5">
-                                        <span className="font-bold text-[#8E6E2F] text-lg">{item.price.toLocaleString()} ብር</span>
+                                        {item.originalPrice != null && item.originalPrice > item.price ? (
+                                          <>
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                              <span className="text-xs text-[#241A15]/50 line-through font-semibold">
+                                                {item.originalPrice.toLocaleString()} ብር
+                                              </span>
+                                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                                                {item.discountLabel || `-${Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%`}
+                                              </span>
+                                            </div>
+                                            <span className="font-bold text-emerald-700 text-lg">{item.price.toLocaleString()} ብር</span>
+                                          </>
+                                        ) : (
+                                          <span className="font-bold text-[#8E6E2F] text-lg">{item.price.toLocaleString()} ብር</span>
+                                        )}
                                         {item.price_usd && item.price_usd > 0 && (
                                           <span className="text-[#241A15]/50 text-xs">USD ${item.price_usd.toFixed(2)}</span>
                                         )}
@@ -3438,6 +3480,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ))}
               </div>
             </div>
+          )}
+
+          {/* TAB: DISCOUNTS & PRICE ADJUSTMENTS */}
+          {activeTab === 'discounts' && (
+            <DiscountManager
+              packages={packages}
+              customItems={customItems}
+              categories={categoriesList}
+              adminEmail={session?.user?.email}
+              onApplyProductChanges={(updatedPkgs, updatedItems) => {
+                if (onProductsPriceAdjusted) {
+                  onProductsPriceAdjusted(updatedPkgs, updatedItems);
+                } else {
+                  onSavePackages(updatedPkgs);
+                  onSaveCustomItems(updatedItems);
+                }
+              }}
+            />
           )}
 
           {/* TAB 7: CUSTOMER DIRECTORY */}

@@ -6,6 +6,7 @@ import { Footer } from './Footer';
 import { CartItem } from '../types/cart';
 import { useMarket } from '../context/MarketContext';
 import { formatPrice } from '../utils/currency';
+import { getDiscountDisplayInfo } from '../utils/pricing';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import {
   ArrowLeft,
@@ -696,20 +697,39 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
                     {packageData.name}
                   </h1>
 
-                  <div className="flex flex-wrap items-baseline gap-3 mb-6 pb-6 border-b border-[#D8C6A8]/50">
-                    <span className="text-3xl sm:text-4xl font-extrabold font-inter text-[#241A15]">
-                      {formatPrice(currentCalculatedPrice, currency)}
-                    </span>
-                    {packageData.hasCustomUnit && (
-                      <span className="text-xs text-[#756457] font-inter font-semibold">
-                        ({selectedUnitValue} {packageData.customUnitName || 'kg'})
-                      </span>
-                    )}
-                    <span className="text-xs text-emerald-800 uppercase tracking-wider font-semibold bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5 text-emerald-600" />
-                      {buyerMarket === 'INTERNATIONAL' ? 'Free Delivery in Ethiopia' : 'Free Express Delivery Included'}
-                    </span>
-                  </div>
+                  {(() => {
+                    const detailDiscount = getDiscountDisplayInfo(
+                      packageData,
+                      currency,
+                      packageData.hasCustomUnit ? selectedUnitValue : undefined
+                    );
+                    return (
+                      <div className="flex flex-wrap items-baseline gap-3 mb-6 pb-6 border-b border-[#D8C6A8]/50">
+                        <span className={`text-3xl sm:text-4xl font-extrabold font-inter ${detailDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#241A15]'}`}>
+                          {formatPrice(currentCalculatedPrice, currency)}
+                        </span>
+                        {detailDiscount.isDiscounted && detailDiscount.originalPrice != null && (
+                          <>
+                            <span className="text-xl sm:text-2xl font-semibold font-inter text-[#756457]/80 line-through">
+                              {formatPrice(detailDiscount.originalPrice, currency)}
+                            </span>
+                            <span className="text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm">
+                              {detailDiscount.badgeText}
+                            </span>
+                          </>
+                        )}
+                        {packageData.hasCustomUnit && (
+                          <span className="text-xs text-[#756457] font-inter font-semibold">
+                            ({selectedUnitValue} {packageData.customUnitName || 'kg'})
+                          </span>
+                        )}
+                        <span className="text-xs text-emerald-800 uppercase tracking-wider font-semibold bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full flex items-center gap-1.5">
+                          <Truck className="w-3.5 h-3.5 text-emerald-600" />
+                          {buyerMarket === 'INTERNATIONAL' ? 'Free Delivery in Ethiopia' : 'Free Express Delivery Included'}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   <p className="text-[#3A2A20]/90 text-sm sm:text-base font-inter leading-relaxed mb-6">
                     {packageData.shortDesc}

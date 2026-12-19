@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { CORE_CATEGORY_SEO, createSlug, resolveCategorySEO, resolveProductSEO, FAQItem } from '../utils/seoData';
+import type { PriceAdjustmentRecord } from '../utils/pricing';
 
 export interface GiftCategory {
   id: string;
@@ -136,6 +137,9 @@ export interface PreparedPackage {
   category: 'Birthday' | 'Luxury' | 'Romance' | 'Corporate' | 'Anniversary' | string;
   price: number;      // ETB price (for LOCAL buyers)
   price_usd?: number; // USD price (for INTERNATIONAL buyers) — set independently by admin
+  originalPrice?: number;    // Depreciated / pre-discount ETB price (shown struck through when > price)
+  originalPriceUsd?: number; // Depreciated / pre-discount USD price
+  discountLabel?: string;    // Optional badge label e.g. "-10%" or "Holiday Sale"
   rating: number;
   reviewsCount: number;
   badge?: string;
@@ -186,6 +190,9 @@ export interface CustomBoxOption {
   category: 'box' | 'chocolate' | 'candle' | 'drink' | 'accessory' | 'personal' | string;
   price: number;      // ETB price (for LOCAL buyers)
   price_usd?: number; // USD price (for INTERNATIONAL buyers) — set independently by admin
+  originalPrice?: number;    // Depreciated / pre-discount ETB price
+  originalPriceUsd?: number; // Depreciated / pre-discount USD price
+  discountLabel?: string;    // Optional badge label e.g. "-10%" or "Holiday Sale"
   image: string;
   description: string;
   // Customer input requirement fields
@@ -249,6 +256,9 @@ export const getStoredPackages = async (): Promise<PreparedPackage[]> => {
         category: item.category,
         price: item.price,
         price_usd: item.price_usd ?? (item.price ? Math.round((item.price / 120) * 100) / 100 : undefined),
+        originalPrice: item.original_price != null ? Number(item.original_price) : undefined,
+        originalPriceUsd: item.original_price_usd != null ? Number(item.original_price_usd) : undefined,
+        discountLabel: item.discount_label || undefined,
         rating: item.rating || 5.0,
         reviewsCount: item.reviews_count || 100,
         badge: item.badge,
@@ -315,6 +325,9 @@ export const saveStoredPackages = async (packages: PreparedPackage[]) => {
       category: p.category,
       price: p.price,
       price_usd: p.price_usd ?? null,
+      original_price: p.originalPrice ?? null,
+      original_price_usd: p.originalPriceUsd ?? null,
+      discount_label: p.discountLabel ?? null,
       rating: p.rating,
       reviews_count: p.reviewsCount,
       badge: p.badge || null,
@@ -345,6 +358,9 @@ export const saveStoredPackages = async (packages: PreparedPackage[]) => {
       base.back_custom_price_usd = p.backCustomPriceUsd ?? null;
       base.has_size_options = p.hasSizeOptions || false;
       base.size_options = p.sizeOptions || [];
+      base.original_price = p.originalPrice ?? null;
+      base.original_price_usd = p.originalPriceUsd ?? null;
+      base.discount_label = p.discountLabel ?? null;
     }
     if (includeSeo) {
       base.slug = slug;
@@ -393,6 +409,9 @@ export const saveSinglePackage = async (p: PreparedPackage) => {
       category: p.category,
       price: p.price,
       price_usd: p.price_usd ?? null,
+      original_price: p.originalPrice ?? null,
+      original_price_usd: p.originalPriceUsd ?? null,
+      discount_label: p.discountLabel ?? null,
       rating: p.rating,
       reviews_count: p.reviewsCount,
       badge: p.badge || null,
@@ -434,6 +453,9 @@ export const saveSinglePackage = async (p: PreparedPackage) => {
         delete fallback.back_custom_optional;
         delete fallback.back_custom_price;
         delete fallback.back_custom_price_usd;
+        delete fallback.original_price;
+        delete fallback.original_price_usd;
+        delete fallback.discount_label;
         const { error: fallbackError } = await supabase.from('prepared_packages').upsert([fallback], { onConflict: 'id' });
         if (fallbackError) throw fallbackError;
       } else {
@@ -472,6 +494,9 @@ export const getStoredCustomItems = async (): Promise<CustomBoxOption[]> => {
       category: item.category,
       price: item.price,
       price_usd: item.price_usd ?? (item.price ? Math.round((item.price / 120) * 100) / 100 : undefined),
+      originalPrice: item.original_price != null ? Number(item.original_price) : undefined,
+      originalPriceUsd: item.original_price_usd != null ? Number(item.original_price_usd) : undefined,
+      discountLabel: item.discount_label || undefined,
       image: item.image,
       description: item.description || item.name,
       requiresCustomInput: item.requires_custom_input || false,
@@ -521,6 +546,9 @@ export const saveStoredCustomItems = async (items: CustomBoxOption[]) => {
       category: item.category,
       price: item.price,
       price_usd: item.price_usd ?? null,
+      original_price: item.originalPrice ?? null,
+      original_price_usd: item.originalPriceUsd ?? null,
+      discount_label: item.discountLabel ?? null,
       image: item.image,
       description: item.description,
       requires_custom_input: item.requiresCustomInput || false,
@@ -545,6 +573,9 @@ export const saveStoredCustomItems = async (items: CustomBoxOption[]) => {
       base.back_custom_price_usd = item.backCustomPriceUsd ?? null;
       base.has_size_options = item.hasSizeOptions || false;
       base.size_options = item.sizeOptions || [];
+      base.original_price = item.originalPrice ?? null;
+      base.original_price_usd = item.originalPriceUsd ?? null;
+      base.discount_label = item.discountLabel ?? null;
     }
     return base;
   };
@@ -581,6 +612,9 @@ export const saveSingleCustomItem = async (item: CustomBoxOption) => {
       category: item.category,
       price: item.price,
       price_usd: item.price_usd ?? null,
+      original_price: item.originalPrice ?? null,
+      original_price_usd: item.originalPriceUsd ?? null,
+      discount_label: item.discountLabel ?? null,
       image: item.image,
       description: item.description,
       requires_custom_input: item.requiresCustomInput || false,
@@ -616,6 +650,9 @@ export const saveSingleCustomItem = async (item: CustomBoxOption) => {
         delete fallback.back_custom_optional;
         delete fallback.back_custom_price;
         delete fallback.back_custom_price_usd;
+        delete fallback.original_price;
+        delete fallback.original_price_usd;
+        delete fallback.discount_label;
         const { error: fallbackError } = await supabase.from('custom_box_options').upsert([fallback], { onConflict: 'id' });
         if (fallbackError) throw fallbackError;
       } else {
@@ -1206,4 +1243,243 @@ export const seedInitialData = async () => {
   } catch (err) {
     console.error('❌ Error seeding database:', err);
   }
+};
+
+// ============================================================================
+// DISCOUNT & PRICE ADJUSTMENT HELPERS
+// ============================================================================
+
+export interface DiscountSchemaStatus {
+  packagesHasColumns: boolean;
+  customItemsHasColumns: boolean;
+  historyTableExists: boolean;
+}
+
+/**
+ * Checks whether DISCOUNTS_MIGRATION.sql has been executed in Supabase.
+ */
+export const checkDiscountSchemaStatus = async (): Promise<DiscountSchemaStatus> => {
+  if (!isSupabaseConfigured) {
+    return {
+      packagesHasColumns: false,
+      customItemsHasColumns: false,
+      historyTableExists: false,
+    };
+  }
+
+  const checkQuery = async (table: string, columns: string): Promise<boolean> => {
+    try {
+      const { error } = await supabase.from(table).select(columns).limit(1);
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        const code = (error as any).code || '';
+        if (
+          code === '42703' ||
+          code === '42P01' ||
+          code === 'PGRST204' ||
+          code === 'PGRST205' ||
+          msg.includes('column') ||
+          msg.includes('does not exist') ||
+          msg.includes('could not find')
+        ) {
+          return false;
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const [packagesHasColumns, customItemsHasColumns, historyTableExists] = await Promise.all([
+    checkQuery('prepared_packages', 'id, original_price, original_price_usd, discount_label'),
+    checkQuery('custom_box_options', 'id, original_price, original_price_usd, discount_label'),
+    checkQuery('price_adjustments', 'id'),
+  ]);
+
+  return {
+    packagesHasColumns,
+    customItemsHasColumns,
+    historyTableExists,
+  };
+};
+
+/**
+ * Loads price adjustment campaign history from Supabase.
+ */
+export const getPriceAdjustments = async (): Promise<PriceAdjustmentRecord[]> => {
+  if (!isSupabaseConfigured) return [];
+  try {
+    const { data, error } = await supabase
+      .from('price_adjustments')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('⚠️ Could not load price_adjustments (run DISCOUNTS_MIGRATION.sql):', error.message);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      label: row.label || undefined,
+      adjustmentType: row.adjustment_type,
+      valueType: row.value_type,
+      amount: Number(row.amount) || 0,
+      targetScope: row.target_scope,
+      categories: Array.isArray(row.categories) ? row.categories : [],
+      affectedCount: Number(row.affected_count) || 0,
+      reverted: Boolean(row.reverted),
+      snapshot: Array.isArray(row.snapshot) ? row.snapshot : [],
+      createdBy: row.created_by || undefined,
+      createdAt: row.created_at || new Date().toISOString(),
+      revertedAt: row.reverted_at || null,
+    }));
+  } catch (err) {
+    console.warn('⚠️ Failed fetching price_adjustments:', err);
+    return [];
+  }
+};
+
+/**
+ * Saves a new price adjustment record to Supabase history.
+ */
+export const savePriceAdjustment = async (record: PriceAdjustmentRecord): Promise<boolean> => {
+  if (!isSupabaseConfigured) return false;
+  try {
+    const payload = {
+      id: record.id,
+      label: record.label || null,
+      adjustment_type: record.adjustmentType,
+      value_type: record.valueType,
+      amount: record.amount,
+      target_scope: record.targetScope,
+      categories: record.categories,
+      affected_count: record.affectedCount,
+      reverted: record.reverted,
+      snapshot: record.snapshot,
+      created_by: record.createdBy || null,
+      created_at: record.createdAt,
+      reverted_at: record.revertedAt || null,
+    };
+
+    const { error } = await supabase
+      .from('price_adjustments')
+      .upsert([payload], { onConflict: 'id' });
+
+    if (error) {
+      console.warn('⚠️ Could not save price adjustment log:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('⚠️ Error saving price adjustment log:', err);
+    return false;
+  }
+};
+
+/**
+ * Marks a price adjustment campaign as reverted in Supabase.
+ */
+export const markPriceAdjustmentReverted = async (id: string): Promise<boolean> => {
+  if (!isSupabaseConfigured) return false;
+  try {
+    const { error } = await supabase
+      .from('price_adjustments')
+      .update({ reverted: true, reverted_at: new Date().toISOString() })
+      .eq('id', id);
+
+    if (error) {
+      console.warn('⚠️ Could not mark price adjustment reverted:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('⚠️ Error marking price adjustment reverted:', err);
+    return false;
+  }
+};
+
+/**
+ * Deletes a price adjustment history record from Supabase.
+ */
+export const deletePriceAdjustment = async (id: string): Promise<boolean> => {
+  if (!isSupabaseConfigured) return false;
+  try {
+    const { error } = await supabase
+      .from('price_adjustments')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.warn('⚠️ Could not delete price adjustment record:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('⚠️ Error deleting price adjustment record:', err);
+    return false;
+  }
+};
+
+/**
+ * Updates only price / discount fields on targeted rows of prepared_packages or custom_box_options.
+ * Returns { ok, usedFallback, error }.
+ */
+export const applyBulkPriceUpdatesToDb = async (
+  table: 'prepared_packages' | 'custom_box_options',
+  updates: Array<{
+    id: string;
+    price: number;
+    price_usd?: number | null;
+    originalPrice?: number | null;
+    originalPriceUsd?: number | null;
+    discountLabel?: string | null;
+  }>
+): Promise<{ ok: boolean; usedFallback: boolean; error?: string }> => {
+  if (!isSupabaseConfigured) {
+    return { ok: false, usedFallback: false, error: 'Supabase not configured' };
+  }
+  if (updates.length === 0) {
+    return { ok: true, usedFallback: false };
+  }
+
+  let usedFallback = false;
+
+  for (const u of updates) {
+    const fullPayload: Record<string, any> = {
+      price: u.price,
+      price_usd: u.price_usd ?? null,
+      original_price: u.originalPrice ?? null,
+      original_price_usd: u.originalPriceUsd ?? null,
+      discount_label: u.discountLabel ?? null,
+    };
+
+    const { error } = await supabase.from(table).update(fullPayload).eq('id', u.id);
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      const code = (error as any).code || '';
+      if (
+        code === '42703' ||
+        code === 'PGRST204' ||
+        msg.includes('column') ||
+        msg.includes('original_price') ||
+        msg.includes('discount_label')
+      ) {
+        usedFallback = true;
+        const basePayload: Record<string, any> = {
+          price: u.price,
+          price_usd: u.price_usd ?? null,
+        };
+        const { error: baseError } = await supabase.from(table).update(basePayload).eq('id', u.id);
+        if (baseError) {
+          return { ok: false, usedFallback, error: baseError.message };
+        }
+      } else {
+        return { ok: false, usedFallback, error: error.message };
+      }
+    }
+  }
+
+  return { ok: true, usedFallback };
 };

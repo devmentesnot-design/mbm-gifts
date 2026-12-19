@@ -4,6 +4,7 @@ import { Sparkles, ShoppingBag } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useMarket } from '../context/MarketContext';
 import { formatPrice } from '../utils/currency';
+import { getDiscountDisplayInfo } from '../utils/pricing';
 
 interface GiftFinderProps {
   packages: PreparedPackage[];
@@ -160,9 +161,26 @@ export const GiftFinder: React.FC<GiftFinderProps> = ({ packages, onAddToCart })
               <p className="text-[#756457] text-xs font-inter line-clamp-2 my-2">
                 {matchedPackage.shortDesc}
               </p>
-              <div className="text-lg font-bold font-inter text-[#B8944A]">
-                {formatPrice(getPkgPrice(matchedPackage), currency)}
-              </div>
+              {(() => {
+                const finderDiscount = getDiscountDisplayInfo(matchedPackage, currency);
+                return (
+                  <div className="flex flex-wrap items-baseline justify-center sm:justify-start gap-2">
+                    <span className={`text-lg font-bold font-inter ${finderDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                      {formatPrice(getPkgPrice(matchedPackage), currency)}
+                    </span>
+                    {finderDiscount.isDiscounted && finderDiscount.originalPrice != null && (
+                      <>
+                        <span className="text-xs font-semibold font-inter text-[#756457]/80 line-through">
+                          {formatPrice(finderDiscount.originalPrice, currency)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                          {finderDiscount.badgeText}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <button

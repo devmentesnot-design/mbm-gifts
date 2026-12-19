@@ -27,6 +27,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useMarket } from '../context/MarketContext';
 import { formatPrice } from '../utils/currency';
+import { getDiscountDisplayInfo } from '../utils/pricing';
 import { uploadToCloudinary } from '../utils/cloudinary';
 import { MultiSideCustomizationSection } from './MultiSideCustomizationSection';
 import { CategorySeoSection } from './CategorySeoSection';
@@ -737,6 +738,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
     const cats = pkg.category?.split(',').map(c => c.trim()).filter(Boolean) || [];
     const primaryCategory = targetCategory || cats[0] || (pkg.category ?? '');
     const routeCategory = targetCategory || cats[0] || primaryCategory;
+    const discountInfo = getDiscountDisplayInfo(pkg, currency);
     return (
       <div
         key={pkg.id}
@@ -755,6 +757,11 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             {pkg.badge && (
               <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-gradient-to-r from-[#E6D5B8] to-[#DCC39A] text-[#241A15] border border-[#D8C6A8] text-[8px] sm:text-[10px] font-bold tracking-wider sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-sm z-10">
                 {pkg.badge}
+              </span>
+            )}
+            {discountInfo.isDiscounted && (
+              <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
+                {discountInfo.badgeText}
               </span>
             )}
             {pkg.hasCustomUnit && (
@@ -787,10 +794,15 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             </p>
           </div>
           <div className="pt-2 sm:pt-3 mt-auto border-t border-[#D8C6A8]/40 z-20">
-            <div className="flex items-center justify-between gap-1 mb-2 sm:mb-2.5">
-              <span className="text-sm sm:text-2xl font-extrabold font-inter text-[#7A5C1E] tracking-tight">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2 sm:mb-2.5">
+              <span className={`text-sm sm:text-2xl font-extrabold font-inter tracking-tight ${discountInfo.isDiscounted ? 'text-emerald-700' : 'text-[#7A5C1E]'}`}>
                 {formatPrice(getPkgPrice(pkg), currency)}
               </span>
+              {discountInfo.isDiscounted && discountInfo.originalPrice != null && (
+                <span className="text-[10px] sm:text-sm font-semibold font-inter text-[#756457]/80 line-through">
+                  {formatPrice(discountInfo.originalPrice, currency)}
+                </span>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
               <button
@@ -918,6 +930,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
     const qty = customCart[item.id] || 0;
     const primaryCategory = targetCategory || item.category || 'Component';
     const routeCategory = targetCategory || primaryCategory;
+    const discountInfo = getDiscountDisplayInfo(item, currency);
     return (
       <div
         key={item.id}
@@ -933,6 +946,11 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
           />
+          {discountInfo.isDiscounted && (
+            <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
+              {discountInfo.badgeText}
+            </span>
+          )}
           {item.hasCustomUnit && (
             <span className="absolute bottom-1.5 right-1.5 bg-[#FBF8F2]/90 text-[#3A2A20] text-[8px] sm:text-[9px] font-inter font-bold px-1.5 py-0.5 rounded border border-[#D8C6A8] z-10 shadow-sm">
               From {item.customUnitMin || 1} {item.customUnitName || 'kg'}
@@ -963,10 +981,17 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
           <p className="text-[#756457] text-[10px] sm:text-xs font-inter line-clamp-2 mt-0.5 sm:mt-1 leading-tight sm:leading-snug">{item.description}</p>
         </div>
         <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-[#D8C6A8]/40">
-          <div className="flex items-center justify-between gap-1 mb-1.5 sm:mb-2.5">
-            <span className="font-inter font-extrabold text-sm sm:text-xl text-[#7A5C1E] tracking-tight">
-              {formatPrice(getItemPrice(item), currency)}
-            </span>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 mb-1.5 sm:mb-2.5">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <span className={`font-inter font-extrabold text-sm sm:text-xl tracking-tight ${discountInfo.isDiscounted ? 'text-emerald-700' : 'text-[#7A5C1E]'}`}>
+                {formatPrice(getItemPrice(item), currency)}
+              </span>
+              {discountInfo.isDiscounted && discountInfo.originalPrice != null && (
+                <span className="text-[10px] sm:text-xs font-semibold font-inter text-[#756457]/80 line-through">
+                  {formatPrice(discountInfo.originalPrice, currency)}
+                </span>
+              )}
+            </div>
             {item.hasCustomUnit && (
               <span className="text-[9px] text-[#756457] font-normal">
                 ({item.customUnitMin || 1} {item.customUnitName || 'kg'})
@@ -1510,24 +1535,43 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     {selectedModalPkg.name}
                   </h2>
 
-                  <div className="flex items-baseline gap-3 mb-4">
-                    <span className="text-3xl font-bold font-inter text-[#B8944A]">
-                      {formatPrice(
-                        selectedModalPkg.hasCustomUnit
-                          ? calculateCustomUnitPrice(selectedModalPkg, modalUnitValue, currency)
-                          : getPkgPrice(selectedModalPkg),
-                        currency
-                      )}
-                    </span>
-                    {selectedModalPkg.hasCustomUnit && (
-                      <span className="text-xs text-[#756457] font-inter font-semibold">
-                        ({modalUnitValue} {selectedModalPkg.customUnitName || 'kg'})
-                      </span>
-                    )}
-                    <span className="text-xs text-[#756457] font-inter uppercase tracking-wider">
-                      {buyerMarket === 'INTERNATIONAL' ? '✨ Free Delivery in Ethiopia' : 'Premium Packaging Included'}
-                    </span>
-                  </div>
+                  {(() => {
+                    const modalDiscount = getDiscountDisplayInfo(
+                      selectedModalPkg,
+                      currency,
+                      selectedModalPkg.hasCustomUnit ? modalUnitValue : undefined
+                    );
+                    return (
+                      <div className="flex flex-wrap items-baseline gap-3 mb-4">
+                        <span className={`text-3xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                          {formatPrice(
+                            selectedModalPkg.hasCustomUnit
+                              ? calculateCustomUnitPrice(selectedModalPkg, modalUnitValue, currency)
+                              : getPkgPrice(selectedModalPkg),
+                            currency
+                          )}
+                        </span>
+                        {modalDiscount.isDiscounted && modalDiscount.originalPrice != null && (
+                          <>
+                            <span className="text-lg font-semibold font-inter text-[#756457]/80 line-through">
+                              {formatPrice(modalDiscount.originalPrice, currency)}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                              {modalDiscount.badgeText}
+                            </span>
+                          </>
+                        )}
+                        {selectedModalPkg.hasCustomUnit && (
+                          <span className="text-xs text-[#756457] font-inter font-semibold">
+                            ({modalUnitValue} {selectedModalPkg.customUnitName || 'kg'})
+                          </span>
+                        )}
+                        <span className="text-xs text-[#756457] font-inter uppercase tracking-wider">
+                          {buyerMarket === 'INTERNATIONAL' ? '✨ Free Delivery in Ethiopia' : 'Premium Packaging Included'}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   <p className="text-[#3A2A20]/85 text-xs sm:text-sm font-inter leading-relaxed mb-6">
                     {selectedModalPkg.shortDesc}
@@ -1744,21 +1788,40 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     {selectedCustomItemModal.name}
                   </h3>
 
-                  <div className="flex items-baseline gap-2 mb-3">
-                    <span className="text-2xl font-bold font-inter text-[#B8944A]">
-                      {formatPrice(
-                        selectedCustomItemModal.hasCustomUnit
-                          ? calculateCustomUnitPrice(selectedCustomItemModal, modalUnitValue, currency)
-                          : getItemPrice(selectedCustomItemModal),
-                        currency
-                      )}
-                    </span>
-                    {selectedCustomItemModal.hasCustomUnit && (
-                      <span className="text-xs text-[#756457] font-inter font-semibold">
-                        ({modalUnitValue} {selectedCustomItemModal.customUnitName || 'kg'})
-                      </span>
-                    )}
-                  </div>
+                  {(() => {
+                    const modalDiscount = getDiscountDisplayInfo(
+                      selectedCustomItemModal,
+                      currency,
+                      selectedCustomItemModal.hasCustomUnit ? modalUnitValue : undefined
+                    );
+                    return (
+                      <div className="flex flex-wrap items-baseline gap-2.5 mb-3">
+                        <span className={`text-2xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                          {formatPrice(
+                            selectedCustomItemModal.hasCustomUnit
+                              ? calculateCustomUnitPrice(selectedCustomItemModal, modalUnitValue, currency)
+                              : getItemPrice(selectedCustomItemModal),
+                            currency
+                          )}
+                        </span>
+                        {modalDiscount.isDiscounted && modalDiscount.originalPrice != null && (
+                          <>
+                            <span className="text-base font-semibold font-inter text-[#756457]/80 line-through">
+                              {formatPrice(modalDiscount.originalPrice, currency)}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                              {modalDiscount.badgeText}
+                            </span>
+                          </>
+                        )}
+                        {selectedCustomItemModal.hasCustomUnit && (
+                          <span className="text-xs text-[#756457] font-inter font-semibold">
+                            ({modalUnitValue} {selectedCustomItemModal.customUnitName || 'kg'})
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <p className="text-[#3A2A20]/85 text-xs sm:text-sm font-inter leading-relaxed mb-4">
                     {selectedCustomItemModal.description}

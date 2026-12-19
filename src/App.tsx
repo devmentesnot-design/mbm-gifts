@@ -851,6 +851,10 @@ export default function App() {
           onDeleteGiftBox={handleDeleteGiftBox}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onCreateOrder={handleNewOrderCreated}
+          onProductsPriceAdjusted={(updatedPkgs, updatedItems) => {
+            setPackages(updatedPkgs);
+            setCustomItems(updatedItems);
+          }}
           session={session}
         />
       </div>

@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useMarket } from '../context/MarketContext';
 import { GiftBoxStyle, getStoredGiftBoxes, calculateCustomUnitPrice } from '../data/giftsData';
 import { formatPrice } from '../utils/currency';
+import { getDiscountDisplayInfo } from '../utils/pricing';
 import { GiftNotePreview } from './GiftNotePreview';
 import { supabase } from '../lib/supabase';
 
@@ -471,9 +472,29 @@ export const CartPage: React.FC<CartPageProps> = ({
                                 </div>
                               )}
                             </div>
-                            <div className="font-bold text-[#B8944A]">
-                              {formatPrice(calculateItemPrice(item), currency)}
-                            </div>
+                            {(() => {
+                              const productObj = item.type === 'package'
+                                ? item.package
+                                : (('item' in item && item.item) ? item.item : ('selectedItems' in item ? item.selectedItems?.[0] : null));
+                              const cartDiscount = productObj
+                                ? getDiscountDisplayInfo(productObj, currency, item.customUnitValue)
+                                : null;
+                              const oldTotal = cartDiscount?.isDiscounted && cartDiscount.originalPrice != null
+                                ? cartDiscount.originalPrice * item.quantity
+                                : null;
+                              return (
+                                <div className="text-right">
+                                  {oldTotal != null && (
+                                    <div className="text-[11px] text-[#756457]/80 line-through font-semibold">
+                                      {formatPrice(oldTotal, currency)}
+                                    </div>
+                                  )}
+                                  <div className={`font-bold ${oldTotal != null ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                                    {formatPrice(calculateItemPrice(item), currency)}
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </div>
 
                           {/* Ready-Made Package Contents Toggle */}
