@@ -802,7 +802,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
         {/* Summary pills */}
         <div className="flex items-center gap-2 flex-wrap">
           <div className="bg-[#FBF8F2] border border-[#D8C6A8]/60 rounded-xl px-3.5 py-2 flex items-center gap-2 shadow-sm">
-            <Tag className="w-4 h-4 text-emerald-600" />
+            <Tag className="w-4 h-4 text-red-600" />
             <div className="text-xs">
               <span className="font-extrabold text-[#241A15]">{discountedProducts.length}</span>{' '}
               <span className="text-[#241A15]/60">Active Discounts</span>
@@ -930,11 +930,11 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                     onClick={() => setAdjustmentType('discount')}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                       adjustmentType === 'discount'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-sm ring-1 ring-emerald-400'
+                        ? 'bg-red-50 border-red-500 text-red-900 shadow-sm ring-1 ring-red-400'
                         : 'bg-[#FBF8F2] border-[#D8C6A8]/60 text-[#241A15]/70 hover:border-[#B8944A]'
                     }`}
                   >
-                    <TrendingDown className={`w-5 h-5 flex-shrink-0 ${adjustmentType === 'discount' ? 'text-emerald-600' : 'text-[#756457]'}`} />
+                    <TrendingDown className={`w-5 h-5 flex-shrink-0 ${adjustmentType === 'discount' ? 'text-red-600' : 'text-[#756457]'}`} />
                     <div>
                       <div className="text-xs font-extrabold">Discount</div>
                       <div className="text-[10px] opacity-75">Reduce price</div>
@@ -1301,7 +1301,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                 onClick={handleApplyAdjustment}
                 className={`px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   adjustmentType === 'discount'
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    ? 'bg-red-600 hover:bg-red-700 text-white'
                     : 'bg-[#B8944A] hover:bg-[#9C7A35] text-white'
                 }`}
               >
@@ -1425,7 +1425,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                           <td className="py-3 pr-3 text-right whitespace-nowrap">
                             <span
                               className={`font-extrabold ${
-                                adjustmentType === 'discount' ? 'text-emerald-700' : 'text-[#8E6E2F]'
+                                adjustmentType === 'discount' ? 'text-red-600' : 'text-[#8E6E2F]'
                               }`}
                             >
                               {formatPrice(row.newPrice, 'ETB')}
@@ -1435,7 +1435,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                             {parsedAmount === 0 ? (
                               <span className="text-[#756457]">—</span>
                             ) : row.deltaEtb < 0 ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold">
                                 {row.deltaEtb.toLocaleString('en-US')} ብር ({row.percentChange}%)
                               </span>
                             ) : row.deltaEtb > 0 ? (
@@ -1515,7 +1515,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold uppercase">
                           {prod.discountLabel || `-${prod.percentOff}%`}
                         </span>
                         <span className="text-[9px] font-bold uppercase text-[#756457]">
@@ -1534,7 +1534,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                       <div className="text-[11px] text-[#756457] line-through">
                         {formatPrice(prod.originalPrice, 'ETB')}
                       </div>
-                      <div className="text-base font-extrabold text-emerald-700">
+                      <div className="text-base font-extrabold text-red-600">
                         {formatPrice(prod.price, 'ETB')}
                       </div>
                     </div>
@@ -1615,7 +1615,7 @@ export const DiscountManager: React.FC<DiscountManagerProps> = ({
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                             rec.adjustmentType === 'discount'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-red-100 text-red-800'
                               : 'bg-amber-100 text-amber-800'
                           }`}
                         >

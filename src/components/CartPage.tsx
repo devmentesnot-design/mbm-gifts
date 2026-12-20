@@ -489,7 +489,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                                       {formatPrice(oldTotal, currency)}
                                     </div>
                                   )}
-                                  <div className={`font-bold ${oldTotal != null ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                                  <div className={`font-bold ${oldTotal != null ? 'text-red-600' : 'text-[#B8944A]'}`}>
                                     {formatPrice(calculateItemPrice(item), currency)}
                                   </div>
                                 </div>

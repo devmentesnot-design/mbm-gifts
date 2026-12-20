@@ -165,7 +165,7 @@ export const GiftFinder: React.FC<GiftFinderProps> = ({ packages, onAddToCart })
                 const finderDiscount = getDiscountDisplayInfo(matchedPackage, currency);
                 return (
                   <div className="flex flex-wrap items-baseline justify-center sm:justify-start gap-2">
-                    <span className={`text-lg font-bold font-inter ${finderDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                    <span className={`text-lg font-bold font-inter ${finderDiscount.isDiscounted ? 'text-red-600' : 'text-[#B8944A]'}`}>
                       {formatPrice(getPkgPrice(matchedPackage), currency)}
                     </span>
                     {finderDiscount.isDiscounted && finderDiscount.originalPrice != null && (
@@ -173,7 +173,7 @@ export const GiftFinder: React.FC<GiftFinderProps> = ({ packages, onAddToCart })
                         <span className="text-xs font-semibold font-inter text-[#756457]/80 line-through">
                           {formatPrice(finderDiscount.originalPrice, currency)}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold uppercase">
                           {finderDiscount.badgeText}
                         </span>
                       </>

@@ -2645,11 +2645,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <span className="text-xs text-[#241A15]/50 line-through font-semibold">
                                       {pkg.originalPrice.toLocaleString()} ብር
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                                    <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold uppercase">
                                       {pkg.discountLabel || `-${Math.round(((pkg.originalPrice - pkg.price) / pkg.originalPrice) * 100)}%`}
                                     </span>
                                   </div>
-                                  <span className="font-bold text-emerald-700 text-lg">{pkg.price.toLocaleString()} ብር</span>
+                                  <span className="font-bold text-red-600 text-lg">{pkg.price.toLocaleString()} ብር</span>
                                 </>
                               ) : (
                                 <span className="font-bold text-[#8E6E2F] text-lg">{pkg.price.toLocaleString()} ብር</span>
@@ -3076,11 +3076,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                               <span className="text-xs text-[#241A15]/50 line-through font-semibold">
                                                 {item.originalPrice.toLocaleString()} ብር
                                               </span>
-                                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase">
+                                              <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold uppercase">
                                                 {item.discountLabel || `-${Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%`}
                                               </span>
                                             </div>
-                                            <span className="font-bold text-emerald-700 text-lg">{item.price.toLocaleString()} ብር</span>
+                                            <span className="font-bold text-red-600 text-lg">{item.price.toLocaleString()} ብር</span>
                                           </>
                                         ) : (
                                           <span className="font-bold text-[#8E6E2F] text-lg">{item.price.toLocaleString()} ብር</span>

@@ -74,6 +74,11 @@ interface GiftShopBodyProps {
     selectedSize?: string;
   }) => void;
   onViewPackageDetail?: (pkgId: string) => void;
+  categoryJump?: {
+    category: string;
+    mode?: 'pkg' | 'build';
+    token: number;
+  } | null;
 }
 
 export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
@@ -84,6 +89,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
   onAddToCartPrepared,
   onAddToCartCustom,
   onViewPackageDetail,
+  categoryJump,
 }) => {
   const { t, lang } = useLanguage();
   const { buyerMarket, currency } = useMarket();
@@ -460,6 +466,27 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
   // Reset to page 1 whenever filter/search/mode changes
   useEffect(() => { setPkgPage(1); setBuildPage(1); }, [activeCategory, searchTerm, mode]);
 
+  // Respond to external category jump requests (e.g. FloatingDiscountButton)
+  useEffect(() => {
+    if (!categoryJump) return;
+    if (categoryJump.mode) {
+      setMode(categoryJump.mode);
+    }
+    setSearchTerm('');
+    setPkgPage(1);
+    setBuildPage(1);
+    selectCategoryWithRoute(categoryJump.category);
+
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById('packages');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, [categoryJump?.token]);
+
   // Precise category matcher — no fuzzy/substring logic to avoid cross-category contamination.
   // Items store their category as either:
   //   • "Men's Gifts"             (parent only)
@@ -760,7 +787,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
               </span>
             )}
             {discountInfo.isDiscounted && (
-              <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
+              <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 bg-gradient-to-r from-red-600 to-red-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
                 {discountInfo.badgeText}
               </span>
             )}
@@ -795,7 +822,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
           </div>
           <div className="pt-2 sm:pt-3 mt-auto border-t border-[#D8C6A8]/40 z-20">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-2 sm:mb-2.5">
-              <span className={`text-sm sm:text-2xl font-extrabold font-inter tracking-tight ${discountInfo.isDiscounted ? 'text-emerald-700' : 'text-[#7A5C1E]'}`}>
+              <span className={`text-sm sm:text-2xl font-extrabold font-inter tracking-tight ${discountInfo.isDiscounted ? 'text-red-600' : 'text-[#7A5C1E]'}`}>
                 {formatPrice(getPkgPrice(pkg), currency)}
               </span>
               {discountInfo.isDiscounted && discountInfo.originalPrice != null && (
@@ -947,7 +974,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
             loading="lazy"
           />
           {discountInfo.isDiscounted && (
-            <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
+            <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-gradient-to-r from-red-600 to-red-700 text-white text-[8px] sm:text-[10px] font-extrabold tracking-wider px-1.5 sm:px-2.5 py-0.5 sm:py-1 uppercase rounded-full shadow-md z-10">
               {discountInfo.badgeText}
             </span>
           )}
@@ -983,7 +1010,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
         <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-[#D8C6A8]/40">
           <div className="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 mb-1.5 sm:mb-2.5">
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span className={`font-inter font-extrabold text-sm sm:text-xl tracking-tight ${discountInfo.isDiscounted ? 'text-emerald-700' : 'text-[#7A5C1E]'}`}>
+              <span className={`font-inter font-extrabold text-sm sm:text-xl tracking-tight ${discountInfo.isDiscounted ? 'text-red-600' : 'text-[#7A5C1E]'}`}>
                 {formatPrice(getItemPrice(item), currency)}
               </span>
               {discountInfo.isDiscounted && discountInfo.originalPrice != null && (
@@ -1543,7 +1570,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     );
                     return (
                       <div className="flex flex-wrap items-baseline gap-3 mb-4">
-                        <span className={`text-3xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                        <span className={`text-3xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-red-600' : 'text-[#B8944A]'}`}>
                           {formatPrice(
                             selectedModalPkg.hasCustomUnit
                               ? calculateCustomUnitPrice(selectedModalPkg, modalUnitValue, currency)
@@ -1556,7 +1583,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                             <span className="text-lg font-semibold font-inter text-[#756457]/80 line-through">
                               {formatPrice(modalDiscount.originalPrice, currency)}
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                            <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
                               {modalDiscount.badgeText}
                             </span>
                           </>
@@ -1796,7 +1823,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                     );
                     return (
                       <div className="flex flex-wrap items-baseline gap-2.5 mb-3">
-                        <span className={`text-2xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#B8944A]'}`}>
+                        <span className={`text-2xl font-bold font-inter ${modalDiscount.isDiscounted ? 'text-red-600' : 'text-[#B8944A]'}`}>
                           {formatPrice(
                             selectedCustomItemModal.hasCustomUnit
                               ? calculateCustomUnitPrice(selectedCustomItemModal, modalUnitValue, currency)
@@ -1809,7 +1836,7 @@ export const GiftShopBody: React.FC<GiftShopBodyProps> = ({
                             <span className="text-base font-semibold font-inter text-[#756457]/80 line-through">
                               {formatPrice(modalDiscount.originalPrice, currency)}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                            <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
                               {modalDiscount.badgeText}
                             </span>
                           </>

@@ -20,6 +20,7 @@ import { AdvanceNoticeModal } from './components/AdvanceNoticeModal';
 import { NotFoundPage } from './components/NotFoundPage';
 import { ScrollStickman } from './components/ScrollStickman';
 import { ContinuousSatinBackground } from './components/ContinuousSatinBackground';
+import { FloatingDiscountButton } from './components/FloatingDiscountButton';
 import {
   SITE_URL,
   DEFAULT_OG_IMAGE,
@@ -73,6 +74,11 @@ export default function App() {
   });
 
   const [customizerPackage, setCustomizerPackage] = useState<PreparedPackage | null>(null);
+  const [categoryJump, setCategoryJump] = useState<{
+    category: string;
+    mode?: 'pkg' | 'build';
+    token: number;
+  } | null>(null);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(() => {
     try {
       const saved = localStorage.getItem('mbm_pending_order');
@@ -1059,6 +1065,7 @@ export default function App() {
             onAddToCartPrepared={handleAddToCartPrepared}
             onAddToCartCustom={handleAddToCartCustom}
             onViewPackageDetail={(id: string) => navigateTo(`/package/${id}`)}
+            categoryJump={categoryJump}
           />
 
           {/* Smart Gift Assistant Finder */}
@@ -1074,6 +1081,20 @@ export default function App() {
 
       {/* Cute Christmas Scroll Stickman fixed on far-right edge */}
       <ScrollStickman />
+
+      {/* Floating Discount Notification Button (auto-shown when discounts are active) */}
+      <FloatingDiscountButton
+        packages={packages}
+        customItems={customItems}
+        categories={categories}
+        onSelectCategory={(categoryName, targetMode) => {
+          setCategoryJump({
+            category: categoryName,
+            mode: targetMode,
+            token: Date.now(),
+          });
+        }}
+      />
     </>
   );
 }

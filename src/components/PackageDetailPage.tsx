@@ -705,7 +705,7 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
                     );
                     return (
                       <div className="flex flex-wrap items-baseline gap-3 mb-6 pb-6 border-b border-[#D8C6A8]/50">
-                        <span className={`text-3xl sm:text-4xl font-extrabold font-inter ${detailDiscount.isDiscounted ? 'text-emerald-700' : 'text-[#241A15]'}`}>
+                        <span className={`text-3xl sm:text-4xl font-extrabold font-inter ${detailDiscount.isDiscounted ? 'text-red-600' : 'text-[#241A15]'}`}>
                           {formatPrice(currentCalculatedPrice, currency)}
                         </span>
                         {detailDiscount.isDiscounted && detailDiscount.originalPrice != null && (
@@ -713,7 +713,7 @@ export const PackageDetailPage: React.FC<PackageDetailPageProps> = ({
                             <span className="text-xl sm:text-2xl font-semibold font-inter text-[#756457]/80 line-through">
                               {formatPrice(detailDiscount.originalPrice, currency)}
                             </span>
-                            <span className="text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white px-3 py-1 rounded-full shadow-sm">
+                            <span className="text-xs font-extrabold uppercase tracking-wider bg-red-600 text-white px-3 py-1 rounded-full shadow-sm">
                               {detailDiscount.badgeText}
                             </span>
                           </>
